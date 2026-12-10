@@ -13,6 +13,7 @@ Lean 벤치마크의 **명제 오류율**(Lean 명제가 원래 문제와 뜻이
 | `estimators.py` | 추정기: 기준선(judge-only, classical) + PPI, PPI++, active PPI, Lean 인증 층 PPI | 아니오 |
 | `crosscheck.py` | 역번역 교차검증: Lean 명제를 자연어로 되옮겨 원문과 같은 주장인지 Yes/No 확률 | 예 |
 | `conformal.py` | 명제별 판정(conformal selection + BH, FDR 보장)과 여러 심판을 합친 cross-fit PPI | 아니오 |
+| `curve.py` | 심판별로 AUC, 사람 라벨 절약 배수(실측과 이론값), conformal 판정의 FDR·power를 정리 | 아니오 |
 | `simulate.py` | 라벨 일부만 있는 척 반복 → coverage, 구간 폭, bias 비교 | 아니오 |
 | `run_bc.py` | Beyond Compilation 공개 데이터(GPT-5.2·Gemini 채점 + 사람 검토)로 실제 데이터 실험 | 아니오 |
 | `make_synthetic.py` | 파이프라인 점검용 가짜 데이터 | 아니오 |
@@ -54,7 +55,11 @@ python crosscheck.py --data data/pnv.jsonl --model Qwen/Qwen2.5-3B-Instruct --ou
 # 3) 비교
 python simulate.py --data data/pnv.jsonl --scores scores/*.jsonl --out results/pnv
 python conformal.py --data data/pnv.jsonl --scores scores/*.jsonl --out results/pnv_conformal
+python curve.py --data data/pnv.jsonl --scores scores/*.jsonl --out results/curve --alpha 0.1
+python curve.py --data data/pnv.jsonl --scores scores/*.jsonl --out results/curve_a02 --alpha 0.2
 ```
+
+Qwen3-14B는 Yes/No 대신 `**Answer:`부터 쓰므로 `--prefix "**Answer:"`를 붙인다.
 
 7B~8B 모델은 bf16이면 16GB에 빠듯하다. `--load-4bit`를 붙이거나 3B~4B 모델부터 쓴다.
 bitsandbytes가 5080에서 안 되면 4bit 없이 3B~4B 모델만 쓰면 된다.

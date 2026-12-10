@@ -35,7 +35,9 @@ VARIANTS = {
 
 
 class YesNoJudge:
-    def __init__(self, model_name, dtype="bfloat16", load_4bit=False, max_len=2048):
+    def __init__(self, model_name, dtype="bfloat16", load_4bit=False, max_len=2048, prefix=""):
+        # 바로 Yes/No로 시작하지 않는 모델은 답의 앞부분을 미리 채워 준다 (예: Qwen3-14B는 "**Answer:"부터 쓴다)
+        self.prefix = prefix
         self.tok = AutoTokenizer.from_pretrained(model_name)
         self.tok.padding_side = "left"
         if self.tok.pad_token is None:
@@ -66,9 +68,10 @@ class YesNoJudge:
                 {"role": "user", "content": VARIANTS[variant].format(**rec)}]
         try:
             # Qwen3 계열은 thinking을 꺼야 바로 Yes/No가 나온다
-            return self.tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+            text = self.tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False)
         except TypeError:
-            return self.tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
+            text = self.tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
+        return text + self.prefix
 
     @torch.no_grad()
     def score(self, recs, variant, batch_size):
@@ -100,14 +103,15 @@ def main():
     ap.add_argument("--batch-size", type=int, default=4)
     ap.add_argument("--load-4bit", action="store_true", help="VRAM이 모자라면")
     ap.add_argument("--limit", type=int, default=0, help="시험 삼아 앞 몇 개만")
+    ap.add_argument("--prefix", default="", help='답 앞부분 미리 채우기. 예: --prefix "**Answer:"')
     a = ap.parse_args()
 
     recs = read_jsonl(a.data)
     if a.limit:
         recs = recs[:a.limit]
-    judge = YesNoJudge(a.model, load_4bit=a.load_4bit)
+    judge = YesNoJudge(a.model, load_4bit=a.load_4bit, prefix=a.prefix)
     rows = judge.score(recs, a.variant, a.batch_size)
-    name = f"{a.model.split('/')[-1]}:{a.variant}"
+    name = f"{a.model.split('/')[-1]}:{a.variant}" + (":prefix" if a.prefix else "")
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as f:
         for r in rows:
