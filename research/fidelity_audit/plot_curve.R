@@ -1,5 +1,5 @@
 # curve.py가 만든 curve.csv로 그림 두 장을 그린다.
-#   왼쪽: 심판 AUC별 사람 라벨 절약 배수 (PPI++ 실측, 이론값, PPI 실측)
+#   왼쪽: 심판 AUC별 필요한 사람 라벨 비율 (%, classical 대비. PPI++ 실측, 이론값, PPI 실측)
 #   오른쪽: 심판 AUC별 FDR과 power (0.5 임계값 vs conformal + BH)
 #
 # 사용 (RStudio에서 열어 경로만 바꾸거나, 터미널에서):
@@ -20,6 +20,7 @@ short_name <- function(x) {
   x <- sub("Qwen3-", "", x)
   x <- sub(":prefix", "", x)
   x <- sub("ensemble_mean", "mean", x)
+  x <- sub("^backtrans\\[.*\\]$", "backtrans 14B", x)
   x
 }
 d$label <- short_name(d$judge)
@@ -30,19 +31,21 @@ to_long <- function(df, cols, names) {
   }))
 }
 
+# 배수 대신 classical과 같은 정밀도에 필요한 사람 라벨 비율(%)로 그린다
+for (k in c("eff_ppi++", "eff_ppi++_theory", "eff_ppi")) d[[k]] <- 100 / d[[k]]
 eff <- to_long(d,
                c("eff_ppi++", "eff_ppi++_theory", "eff_ppi"),
                c("PPI++ (empirical)", "PPI++ (theory)", "PPI (empirical)"))
-eff$panel <- "Human-label savings (x), n = 100"
+eff$panel <- "Human labels needed vs classical (%), n = 100"
 
 sel <- to_long(d,
                c("naive_fdr", "conf_fdr", "conf_power"),
                c("Threshold 0.5: FDR", paste0("Conformal + BH: FDR (alpha = ", alpha, ")"), "Conformal + BH: power"))
 sel$panel <- "Per-statement selection"
 
-ref <- data.frame(panel = c(eff$panel[1], sel$panel[1]), y = c(1, alpha))
+ref <- data.frame(panel = c(eff$panel[1], sel$panel[1]), y = c(100, alpha))
 both <- rbind(eff, sel)
-# 패널 순서: 라벨 절약 먼저
+# 패널 순서: 필요한 라벨 먼저
 lv <- c(eff$panel[1], sel$panel[1])
 both$panel <- factor(both$panel, levels = lv)
 ref$panel <- factor(ref$panel, levels = lv)

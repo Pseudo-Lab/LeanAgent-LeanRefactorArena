@@ -98,7 +98,7 @@ def main():
         r["cov_classical"] = est["classical_fpc"]["coverage"]
         r.update(jc.selection(f, a.alpha, a.cal_frac, a.sel_reps))
         rows.append(r)
-        print(f"{name}: AUC {r['auc']:.3f}, PPI++ 라벨 절약 {r['eff_ppi++']:.2f}배, conformal power {r['conf_power']:.3f}")
+        print(f"{name}: AUC {r['auc']:.3f}, PPI++ 필요한 사람 라벨 {100/r['eff_ppi++']:.0f}%, conformal power {r['conf_power']:.3f}")
     df = pd.DataFrame(rows).sort_values("auc")
     df.to_csv(out / "curve.csv", index=False)
     cols = ["judge", "auc", "rho", "eff_ppi", "eff_ppi_theory", "eff_ppi++", "eff_ppi++_theory",

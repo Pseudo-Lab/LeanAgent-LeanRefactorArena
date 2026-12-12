@@ -1,7 +1,5 @@
 # fidelity_audit
 
-작성: 박채원 (개인 연구)
-
 Lean 벤치마크의 **명제 오류율**(Lean 명제가 원래 문제와 뜻이 다른 비율)을, 사람 라벨은 조금만 쓰고 LLM 심판 점수를 같이 써서 **유효한 95% 신뢰구간**으로 추정하는 실험 코드.
 
 ## 파일
@@ -11,9 +9,9 @@ Lean 벤치마크의 **명제 오류율**(Lean 명제가 원래 문제와 뜻이
 | `data.py` | ProofNetVerif(사람 라벨 3,752쌍)를 `data/pnv.jsonl`로 변환 | 아니오 |
 | `judge.py` | 로컬 LLM이 명제마다 오류 확률을 매김 (Yes/No 다음 토큰 확률, 생성 없음) | 예 |
 | `estimators.py` | 추정기: 기준선(judge-only, classical) + PPI, PPI++, active PPI, Lean 인증 층 PPI | 아니오 |
-| `crosscheck.py` | 역번역 교차검증: Lean 명제를 자연어로 되옮겨 원문과 같은 주장인지 Yes/No 확률 | 예 |
+| `crosscheck.py` | 역번역 교차검증 (Lean Workbook 방식): Lean 명제를 자연어로 되옮긴 뒤 원문과 같은 문제인지 same/different 확률. 중간에 꺼져도 같은 명령으로 이어서 돈다 | 예 |
 | `conformal.py` | 명제별 판정(conformal selection + BH, FDR 보장)과 여러 심판을 합친 cross-fit PPI | 아니오 |
-| `curve.py` | 심판별로 AUC, 사람 라벨 절약 배수(실측과 이론값), conformal 판정의 FDR·power를 정리 | 아니오 |
+| `curve.py` | 심판별로 AUC, classical 대비 필요한 사람 라벨 비율(실측과 이론값), conformal 판정의 FDR·power를 정리 | 아니오 |
 | `simulate.py` | 라벨 일부만 있는 척 반복 → coverage, 구간 폭, bias 비교 | 아니오 |
 | `run_bc.py` | Beyond Compilation 공개 데이터(GPT-5.2·Gemini 채점 + 사람 검토)로 실제 데이터 실험 | 아니오 |
 | `make_synthetic.py` | 파이프라인 점검용 가짜 데이터 | 아니오 |
@@ -48,9 +46,11 @@ python judge.py --data data/pnv.jsonl --model Qwen/Qwen2.5-3B-Instruct --variant
 python judge.py --data data/pnv.jsonl --model Qwen/Qwen3-4B --variant plain --out scores/q4b_plain.jsonl
 python judge.py --data data/pnv.jsonl --model Qwen/Qwen3-4B --variant strict --out scores/q4b_strict.jsonl
 
-# 2-1) 역번역 교차검증 (생성이 들어가 judge.py보다 느리다)
-python crosscheck.py --data data/pnv.jsonl --model Qwen/Qwen2.5-3B-Instruct --out scores/q3b_backtrans.jsonl --limit 20
-python crosscheck.py --data data/pnv.jsonl --model Qwen/Qwen2.5-3B-Instruct --out scores/q3b_backtrans.jsonl
+# 2-1) 역번역 교차검증 (Lean Workbook 방식, 생성이 들어가 judge.py보다 느리다)
+#   역번역은 한 번만 만들고, 비교는 모델을 바꿔 가며 돌린다. 둘 다 중간에 끊겨도 같은 명령으로 이어서 돈다
+python crosscheck.py informalize --data data/pnv.jsonl --model Qwen/Qwen3-14B --load-4bit --out back/q14b.jsonl --limit 20
+python crosscheck.py informalize --data data/pnv.jsonl --model Qwen/Qwen3-14B --load-4bit --out back/q14b.jsonl
+python crosscheck.py compare --data data/pnv.jsonl --back back/q14b.jsonl --model Qwen/Qwen3-14B --load-4bit --out scores/q14b_backtrans.jsonl
 
 # 3) 비교
 python simulate.py --data data/pnv.jsonl --scores scores/*.jsonl --out results/pnv
@@ -73,6 +73,23 @@ bitsandbytes가 5080에서 안 되면 4bit 없이 3B~4B 모델만 쓰면 된다.
 
 - `results/pnv_conformal/selection.csv`: 점수별로 '믿어도 되는 명제'를 고를 때의 실제 FDR과 power. conformal_bh는 fdr이 alpha 이하여야 하고, naive_0.5는 보장이 없다
 - `results/pnv_conformal/crossfit_ppi.csv`: 심판 여러 개를 stacking으로 합친 오류율 추정
+
+## 역번역 결과 (`results/curve_bt/`, ProofNetVerif 3,752쌍)
+
+프롬프트는 Lean Workbook(Ying et al., 2024) 공개 코드(InternLM/InternLM-Math `leanworkbook/`, Apache-2.0)의 역번역·NLI 프롬프트를 그대로 썼다. 원 논문은 비교 답의 마지막 단어(same/different)만 보지만, 여기서는 이유를 먼저 쓰게 한 뒤 `Final answer: **` 다음 토큰의 same/different 확률을 점수로 쓴다. 역번역과 비교 모두 Qwen3-14B(4bit).
+
+`python curve.py --data data/pnv.jsonl --scores sel/*.jsonl --out results/curve_bt --alpha 0.2` (n = 100)
+
+| 심판 | AUC | rho | 필요한 사람 라벨 (PPI++) | coverage | 구간 폭 (classical 0.178) | FDR (0.5 임계값) | FDR / power (conformal + BH) |
+|---|---|---|---|---|---|---|---|
+| 역번역 | 0.810 | 0.547 | 75% | 0.933 | 0.148 | 0.338 | 0.048 / 0.002 |
+| 직접 판정 | 0.867 | 0.537 | 72% | 0.941 | 0.148 | 0.272 | 0.131 / 0.215 |
+| 두 점수 평균 | 0.887 | 0.623 | 65% | 0.937 | 0.138 | 0.301 | 0.134 / 0.221 |
+
+- `combo_14b`(두 점수 평균 파일)와 curve.py가 자동으로 만드는 `ensemble_mean`은 같은 점수라 csv에 두 줄로 나온다.
+- 두 점수의 상관은 0.52. 역번역이 놓친 오류 418개 중 276개를 직접 판정이 잡았다.
+- 역번역 점수는 97%가 0.01 미만 또는 0.99 초과라 동점이 많아서 conformal selection이 거의 아무것도 고르지 못한다(power 0.002). 단독 판정기보다 다른 점수에 더하는 신호로 쓴다.
+- 놓친 오류 몇 건을 보면 역번역이 Lean 명제를 그대로 옮기지 않고 원문 쪽으로 다듬는 경우가 있다. 예: Munkres 43_2에서 Lean 명제에 없는 조건을 역번역이 덧붙임.
 
 ## 범위
 

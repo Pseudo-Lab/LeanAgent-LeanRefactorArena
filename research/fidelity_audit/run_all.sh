@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # WSL에서: source ~/venvs/rq2/bin/activate && bash run_all.sh
 set -e
-mkdir -p data scores results
+mkdir -p data scores results back
 
 # 1) 사람 라벨 데이터 (ProofNetVerif) 받기
 [ -f data/pnv.jsonl ] || python data.py proofnetverif --out data/pnv.jsonl
@@ -15,7 +15,9 @@ for model in Qwen/Qwen2.5-3B-Instruct Qwen/Qwen3-4B; do
 done
 
 # 2-1) 역번역 교차검증
-[ -f scores/q3b_backtrans.jsonl ] || python crosscheck.py --data data/pnv.jsonl --model Qwen/Qwen2.5-3B-Instruct --out scores/q3b_backtrans.jsonl
+# 끊겨도 같은 명령으로 이어서 돈다
+python crosscheck.py informalize --data data/pnv.jsonl --model Qwen/Qwen3-14B --load-4bit --out back/q14b.jsonl
+python crosscheck.py compare --data data/pnv.jsonl --back back/q14b.jsonl --model Qwen/Qwen3-14B --load-4bit --out scores/q14b_backtrans.jsonl
 
 # 3) 추정기 비교
 python simulate.py --data data/pnv.jsonl --scores scores/*.jsonl --out results/pnv
