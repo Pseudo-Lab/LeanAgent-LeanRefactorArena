@@ -20,7 +20,7 @@ short_name <- function(x) {
   x <- sub("Qwen3-", "", x)
   x <- sub(":prefix", "", x)
   x <- sub("ensemble_mean", "mean", x)
-  x <- sub("^backtrans\\[.*\\]$", "backtrans 14B", x)
+  x <- sub("^backtrans\\[Qwen3-14B->Qwen3-(\\w+):.*\\]$", "backtrans \\1", x)
   x
 }
 d$label <- short_name(d$judge)

@@ -13,6 +13,7 @@
 compare 결과는 judge.py와 같은 형식(p_err)이라 simulate.py, conformal.py, curve.py에 그대로 넣을 수 있다.
 """
 import argparse
+import re
 import json
 from pathlib import Path
 
@@ -40,6 +41,19 @@ COMPARE = {
         "Answer Yes or No."
     ),
 }
+
+
+# 설명 마지막 문단에 굵게 쓴 답("**different**", "**Answer: same**", "**Answer:** **same**")
+# "**Same:** Both problems ..."처럼 콜론이 붙은 소제목은 답이 아니다
+ANSWER_RE = re.compile(r"(\*\*|answer\s*:?\**\s*)\s*\**\s*(same|different)\b(?!\**\s*:)", re.I)
+
+
+def own_answer_cut(reason):
+    """모델이 설명 끝에 답을 이미 썼으면 그 답 단어가 시작하는 위치, 없으면(잘렸으면) None."""
+    last_par = reason.rstrip().rfind("\n\n")
+    start = last_par + 2 if last_par >= 0 else 0
+    hits = list(ANSWER_RE.finditer(reason, start))
+    return hits[-1].start(2) if hits else None
 
 
 class BackTranslator(YesNoJudge):
@@ -99,10 +113,21 @@ class BackTranslator(YesNoJudge):
                                with_prefix=not lw, system=LW_NLI_SYSTEM if lw else None)
                     for r, b in chunk]
             reasons = [""] * len(chunk)
+            where = [""] * len(chunk)
             if lw:
                 # 원 논문처럼 먼저 차이를 설명하게 하고, 그 뒤 답 자리에서 same/different 확률을 본다
                 reasons = self._reason(base, reason_tokens)
-                prompts = [p + rs + "\n\nFinal answer: **" for p, rs in zip(base, reasons)]
+                prompts = []
+                for j, (p, rs) in enumerate(zip(base, reasons)):
+                    cut = own_answer_cut(rs)
+                    if cut is None:
+                        prompts.append(p + rs + "\n\nFinal answer: **")
+                        where[j] = "appended"
+                    else:
+                        # 모델이 이미 답을 썼으면 그 답 단어 바로 앞에서 확률을 본다.
+                        # 8B는 답을 쓴 뒤 Final answer를 다시 붙이면 same/different를 반복하지 않는다
+                        prompts.append(p + rs[:cut].rstrip())
+                        where[j] = "own"
             else:
                 prompts = base
             enc = self.tok(prompts, return_tensors="pt", padding=True, truncation=True,
@@ -114,10 +139,11 @@ class BackTranslator(YesNoJudge):
             p_err = torch.sigmoid(no - yes).cpu().tolist()
             mass = (yes.exp() + no.exp()).cpu().tolist()
             batch = []
-            for (r, _), p, m, rs in zip(chunk, p_err, mass, reasons):
+            for (r, _), p, m, rs, w in zip(chunk, p_err, mass, reasons, where):
                 row = {"id": r["id"], "p_err": p, "yesno_mass": m}
                 if rs:
                     row["reason"] = rs
+                    row["answer_at"] = w
                 batch.append(row)
             out.extend(batch)
             if sink:
