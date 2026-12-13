@@ -12,6 +12,8 @@ Lean 벤치마크의 **명제 오류율**(Lean 명제가 원래 문제와 뜻이
 | `crosscheck.py` | 역번역 교차검증 (Lean Workbook 방식): Lean 명제를 자연어로 되옮긴 뒤 원문과 같은 문제인지 same/different 확률. 중간에 꺼져도 같은 명령으로 이어서 돈다 | 예 |
 | `conformal.py` | 명제별 판정(conformal selection + BH, FDR 보장)과 여러 심판을 합친 cross-fit PPI | 아니오 |
 | `curve.py` | 심판별로 AUC, classical 대비 필요한 사람 라벨 비율(실측과 이론값), conformal 판정의 FDR·power를 정리 | 아니오 |
+| `design.py` | 사람 라벨을 붙일 명제를 고르는 방식(무작위, 교재별·점수 구간별 층화, active 표집)에 따라 필요한 라벨이 어떻게 달라지는지 비교 | 아니오 |
+| `plot_design.R` | design.py 결과 그림 (ggplot2) | 아니오 |
 | `simulate.py` | 라벨 일부만 있는 척 반복 → coverage, 구간 폭, bias 비교 | 아니오 |
 | `run_bc.py` | Beyond Compilation 공개 데이터(GPT-5.2·Gemini 채점 + 사람 검토)로 실제 데이터 실험 | 아니오 |
 | `make_synthetic.py` | 파이프라인 점검용 가짜 데이터 | 아니오 |
@@ -57,6 +59,11 @@ python simulate.py --data data/pnv.jsonl --scores scores/*.jsonl --out results/p
 python conformal.py --data data/pnv.jsonl --scores scores/*.jsonl --out results/pnv_conformal
 python curve.py --data data/pnv.jsonl --scores scores/*.jsonl --out results/curve --alpha 0.1
 python curve.py --data data/pnv.jsonl --scores scores/*.jsonl --out results/curve_a02 --alpha 0.2
+
+# 4) 표집 설계 비교 (직접 판정 파일을 먼저, 역번역 파일을 두 번째로)
+python design.py --data data/pnv.jsonl --scores scores/q14b_strict.jsonl scores/q14b_backtrans.jsonl --out results/design_14b
+python design.py --data data/pnv.jsonl --scores scores/q8b_strict.jsonl scores/q8b_backtrans.jsonl --out results/design_8b
+Rscript plot_design.R results/design_14b/design.csv
 ```
 
 Qwen3-14B는 Yes/No 대신 `**Answer:`부터 쓰므로 `--prefix "**Answer:"`를 붙인다.
@@ -107,6 +114,26 @@ bitsandbytes가 5080에서 안 되면 4bit 없이 3B~4B 모델만 쓰면 된다.
 - 8B 역번역은 맞는 명제의 52%를 오류로 판정한다(14B는 28%).
 - 8B는 설명이 길어 약 2,170개가 384토큰에서 잘렸다. 8B 역번역이 약한 이유에 토큰 제한이 섞여 있을 수 있다.
 - n = 100 반복 실험의 PPI++ 실측값은 같은 점수에서도 69%와 73%로 갈릴 정도로 흔들려서 표에는 이론값(1 - rho^2)을 적었다.
+
+## 표집 설계 비교 (`results/design_14b/`, `results/design_8b/`)
+
+같은 기대 라벨 수 n(50, 100, 200, 400)에서 1,000번 반복. 숫자는 classical(무작위 표집, 사람 라벨만)과 같은 정밀도에 필요한 라벨 비율(%)이고, 반복에 따른 흔들림이 ±6~8 정도라 그 안의 차이는 같은 수준으로 본다.
+
+| 방법 (14B 두 점수 평균) | n = 50 | 100 | 200 | 400 |
+|---|---|---|---|---|
+| ppi++ (무작위 표집) | 65 | 65 | 58 | 62 |
+| strat_score_ppi++ (점수 구간 5개로 층화) | 65 | 62 | 59 | 56 |
+| strat_book_ppi++ (교재별 층화) | 64 | 61 | 59 | 54 |
+| strat_agree_ppi++ (두 판정 일치 패턴 4그룹으로 층화) | 66 | 67 | 60 | 62 |
+| active_agree (파일럿 20% 후 4그룹별 오차로 표집) | 111 | 85 | 77 | 71 |
+| active (pi ∝ sqrt(f(1-f)), Zrnic & Candès 2024) | 137 | 139 | 111 | 113 |
+
+- 어떤 설계도 55~65% 아래로 내려가지 않는다. 14B 두 점수 평균의 이론값 1 - rho^2 = 61%와 같은 수준이라, 라벨을 더 줄이려면 표집이 아니라 심판(또는 Lean 검사 같은 추가 정보)을 바꿔야 한다.
+- 단일 심판에서 active 규칙은 classical보다 나쁘다(14B 직접 판정 169~203%, 역번역 189~351%). 점수가 거의 0/1에 몰려 있는데 그런 명제에서도 오류가 많아서, 뽑힐 확률이 아주 작은 명제가 걸릴 때 분산이 커진다. 14B 직접 판정 n = 50에서는 coverage가 0.836까지 떨어진다.
+- 14B 직접 판정 하나만 쓸 때는 점수 구간 층화(59~67%)가 ppi++(71~77%)보다 낫다. 점수가 0/1 근처에 몰린 심판은 PPI++의 선형 보정보다 구간별 평균이 잘 맞는다.
+- 교재별 오류율은 41~90%로 차이가 있지만 교재 층화만으로는(strat_book_classical) 거의 이득이 없다.
+- 두 판정이 모두 "정상"이라고 한 명제도 실제 오류율이 14B 22%(645개 중), 8B 31%(640개 중)이다.
+- 8B도 같은 패턴이고 전체적으로 몇 점씩 나쁘다.
 
 ## 범위
 
