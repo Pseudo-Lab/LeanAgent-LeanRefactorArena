@@ -1,0 +1,10 @@
+# torch는 RTX 5080(sm_120) 때문에 cu128 빌드를 따로 설치한다 (README 참고)
+transformers>=4.51
+accelerate
+datasets
+pandas
+pyarrow
+scipy
+numpy
+matplotlib
+bitsandbytes  # --load-4bit 쓸 때만
