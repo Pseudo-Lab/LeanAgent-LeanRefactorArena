@@ -1,11 +1,11 @@
-"""사람 라벨을 어떤 명제에 붙일지(표집 설계)에 따라 오류율 구간이 얼마나 좁아지는지 비교한다. GPU 필요 없음.
+"""human label을 어떤 문제에 붙일지(sampling design)에 따라 오류율 구간이 얼마나 좁아지는지 비교한다. GPU 필요 없음.
 
 지금까지는 라벨 붙일 명제를 무작위(SRS)로 뽑았다. 여기서는 같은 기대 라벨 수 n에서
   classical         : SRS, 사람 라벨만
   ppi++             : SRS, 심판 점수 사용 (기준)
-  strat_book        : 교재(Rudin, Munkres ...)별 층화, 비례 배분. 층 평균은 따로, lambda는 공통
+  strat_book        : 수학 분야(문제 출처 교과서 Rudin, Munkres ...)별 stratified sampling, 비례 배분. 층 평균은 따로, lambda는 공통
   strat_score       : 심판 점수 순위로 5개 층을 나눠 비례 배분, 사람 라벨만
-  active            : Zrnic & Candes (2024) 규칙. pi ∝ sqrt(f(1-f)) 인 Poisson 표집 + HT
+  active            : Zrnic & Candes (2024) 규칙. pi ∝ sqrt(f(1-f)) 인 Poisson sampling + HT
   active_pilot      : n의 20%를 먼저 무작위로 보고, 점수 구간별 (Y-f)^2 를 추정해 pi ∝ sqrt(그 값)으로 나머지를 뽑는다
   strat_score_ppi++ : strat_score처럼 뽑고 층 안에서 PPI++
 심판 점수 파일이 2개 이상이면 평균 점수(ensemble_mean)에 대해 아래도 본다. 첫 두 파일의 판정(0.5 기준)이 같은지로 4개 그룹을 만든다
@@ -95,7 +95,7 @@ class ActiveDesign:
             left = budget - (~free).sum()
 
     def _ht(self, f, Y, pi, pool, known, rng):
-        """pool 안에서 Poisson 표집. known(이미 라벨 본 명제)의 Y-f는 그대로 더한다."""
+        """pool 안에서 Poisson sampling. known(이미 라벨 본 명제)의 Y-f는 그대로 더한다."""
         N = len(f)
         d = Y - f
         hit = pool[rng.random(len(pool)) < pi]
