@@ -38,6 +38,16 @@ BC judge Qwen3-14B, 역번역 Qwen3-14B, FormalRx 1.7B / 4B / 8B
 - cc 859개: miniF2F 488개 (오류율 0.225), ProofNet 371개 (오류율 0.482)
 - ProofNet 371개 중 361개가 ProofNetVerif와 같은 문제다. 같은 것은 informal 문장이고, Lean 문장은 ProofNet 공식 formalization이라 ProofNetVerif 후보와 다르다.
 
+## 추가 분석 (2026-12-17, judge 실행 후 rank_compare 실행 전에 추가)
+judge 실행 로그에서 Llama-3.1-8B와 Phi-4의 direct judge가 ConsistencyCheck의 miniF2F 문장에서
+Yes/No로 바로 답하지 않는 비율이 높았다 (Llama 218/488, Phi-4 124/488; ProofNet 쪽은 3% 이하, Qwen3-14B는 0).
+생성해 보니 두 모델 모두 "To determine if the Lean 4 statement is faithful..."처럼 설명부터 시작했다.
+이 경우 AUC가 낮게 나와도 판정 능력 때문인지 답변 형식 때문인지 구분할 수 없어서, 아래 두 분석을 추가한다.
+AUC와 순위는 아직 보지 않았다.
+- S1. phi4, llama8b의 direct judge를 뺀 judge 집합으로 P1~P4를 다시 판정한다. (PMI, CER은 Yes/No 답을 쓰지 않아 그대로 둔다)
+- S2. 두 모델의 direct judge를 답 앞부분에 "Answer:"를 채워(prefix) 세 데이터 모두 다시 돌리고, 원래 것 대신 넣어 P1~P4를 다시 판정한다.
+주 분석은 위에 정한 그대로 하고, S1과 S2는 민감도 분석으로 함께 보고한다.
+
 ## 반대로 나오면
 P1의 CI가 0을 포함하거나 음수면, 주장 1은 "ProofNetVerif 한 데이터에서의 관찰"로 낮춰 쓰고 그대로 보고한다.
 P2, P3이 cc에서 반대로 나오면 FormalRx 비판 부분을 빼고, 결과는 그대로 싣는다.
