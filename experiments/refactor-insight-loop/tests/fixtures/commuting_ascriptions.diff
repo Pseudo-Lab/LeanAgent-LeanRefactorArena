@@ -1,0 +1,26 @@
+diff --git a/OAI/AlgebraicGeometry/CommutingDerivations/ExtendedLocalization.lean b/OAI/AlgebraicGeometry/CommutingDerivations/ExtendedLocalization.lean
+index fac2db0..5401a9f 100644
+--- a/OAI/AlgebraicGeometry/CommutingDerivations/ExtendedLocalization.lean
++++ b/OAI/AlgebraicGeometry/CommutingDerivations/ExtendedLocalization.lean
+@@ -46,7 +46,7 @@ theorem extendedScalarTower {n : ℕ} (hn : 4 ≤ n) :
+ ring at the powers of extendedF+1, with the displayed structural map. -/
+ theorem extended_isLocalization {n : ℕ} (hn : 4 ≤ n) :
+     letI := extendedAlgebra hn
+-    IsLocalization.Away (extendedF hn+1) (ExtendedLocalizedAmbient n) := by
++    IsLocalization.Away (extendedF (K := ℂ) hn+1) (ExtendedLocalizedAmbient n) := by
+   let := extendedAlgebra hn
+   let : Algebra (MvPolynomial (Fin (n-4)) R) (ExtendedLocalizedAmbient n) :=
+     MvPolynomial.algebraMvPolynomial
+diff --git a/OAI/AlgebraicGeometry/CommutingDerivations/Main.lean b/OAI/AlgebraicGeometry/CommutingDerivations/Main.lean
+index 96020b6..ad68ffc 100644
+--- a/OAI/AlgebraicGeometry/CommutingDerivations/Main.lean
++++ b/OAI/AlgebraicGeometry/CommutingDerivations/Main.lean
+@@ -48,7 +48,7 @@ theorem commuting_derivations_all_dimensions (n : ℕ) (hn : 4 ≤ n) :
+   obtain ⟨q, hq⟩ := hmem
+   exact ⟨q, hq.symm⟩
+ 
+-theorem extendedF_four : extendedF (by decide : 4 ≤ 4) = F := by
++theorem extendedF_four : extendedF (K := ℂ) (by decide : 4 ≤ 4) = F := by
+   have hi : fourInclusion (by decide : 4 ≤ 4) = id := by
+     funext i
+     apply Fin.ext

@@ -1,0 +1,34 @@
+# Target profile for OpenAI's Abhyankar–Sathaye counterexample (openai/math, Apache-2.0).
+# Use with the project assembled by ./setup.sh:  lrl run --config targets.toml --root <project>
+
+[project]
+build_targets    = ["OAI"]
+src_dirs         = ["OAI/AlgebraicGeometry/AbhyankarSathaye"]
+permitted_axioms = ["propext", "Quot.sound", "Classical.choice"]
+paper            = "context/paper.txt"     # optional; relative to the project root
+
+[[frozen_contracts]]
+challenge_file   = "ComparatorChallenges/AbhyankarSathaye.lean"
+challenge_sha256 = "a7db47dbd441d730d082f3cae61a2d7f22fd37aae46429dc269b290f262504c6"
+theorem          = "OAI.AbhyankarSathaye.exists_noncoordinate_polynomial"
+solution_module  = "OAI.AlgebraicGeometry.AbhyankarSathaye.Counterexample"
+
+[scope_policies]
+editable = ["OAI/AlgebraicGeometry/AbhyankarSathaye/**"]
+downstream_compat = [
+  { glob = "OAI/AlgebraicGeometry/CommutingDerivations/**", rule = "type_ascription_only" },
+]
+
+[oracle]
+kind              = "sympy"
+script            = "oracle/verify_fibres.py"     # relative to this file
+mutations         = "oracle/mutations.toml"
+mutation_required = true
+
+[gate]
+replay = "leanchecker"
+
+[budget]
+rounds               = 3
+proposals_per_round  = 6
+refactorer_gate_calls = 4

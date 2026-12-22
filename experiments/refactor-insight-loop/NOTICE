@@ -1,0 +1,18 @@
+lean-refactor-loop
+Copyright 2026 the lean-refactor-loop authors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The example in examples/abhyankar-sathaye targets the Lean formalization
+"OAI/AlgebraicGeometry/AbhyankarSathaye" and "CommutingDerivations" from
+https://github.com/openai/math (commit 231fff3d84657fd4e36282e32c099d048bbe6b68),
+Copyright OpenAI, licensed under the Apache License, Version 2.0.
+That code is fetched by examples/abhyankar-sathaye/setup.sh and is not
+redistributed in this repository.
+
+examples/abhyankar-sathaye/oracle/verify_fibres.py independently re-types the
+polynomials of that work in SymPy; it does not import or copy any Lean source.
+
+examples/abhyankar-sathaye/replay/refactorer/*.diff are patches against that
+OpenAI code (modifications recorded while running this tool); they are
+distributed under the same Apache License, Version 2.0.

@@ -1,0 +1,218 @@
+diff --git a/OAI/AlgebraicGeometry/AbhyankarSathaye/LiftingIdentities.lean b/OAI/AlgebraicGeometry/AbhyankarSathaye/LiftingIdentities.lean
+index cdff262..287db0d 100644
+--- a/OAI/AlgebraicGeometry/AbhyankarSathaye/LiftingIdentities.lean
++++ b/OAI/AlgebraicGeometry/AbhyankarSathaye/LiftingIdentities.lean
+@@ -1,4 +1,5 @@
+ import OAI.AlgebraicGeometry.AbhyankarSathaye.Identities
++import Mathlib.Tactic.LinearCombination
+ 
+ namespace OAI
+ 
+@@ -19,98 +20,59 @@ theorem substitute_S (h U G W : B) :
+   unfold S
+   ring
+ 
+-theorem compatibility_identity (h y s U G : B) :
+-    y^2*(y+U^2) - h*(s-h*G^2+2*U*y*G) =
+-      (h*G-y*U)^2 + y^3 - h*s := by ring
+-
+ theorem compatibility (h x y s U G : B)
+     (hc : x^2+y^3 = h*s) (hl : h*G-y*U = x) :
+     y^2*(y+U^2) = h*(s-h*G^2+2*U*y*G) := by
+-  apply sub_eq_zero.mp
+-  rw [compatibility_identity, hl, hc, sub_self]
++  linear_combination (h*G-y*U+x)*hl + hc
+ 
+ theorem squared_bezout (h y α β : B) (hb : α*h+β*y = 1) :
+     α*(1+β*y)*h + β^2*y^2 = 1 := by
+-  calc
+-    _ = (α*h+β*y-1)*(1+β*y)+1 := by ring
+-    _ = 1 := by rw [hb]; ring
++  linear_combination (1+β*y)*hb
+ 
+ theorem solve_h (h c a b r q : B) (hc : c*a = h*b) (hb : r*h+q*c = 1) :
+     h*(r*a+q*b) = a := by
+-  calc
+-    _ = r*h*a+q*(h*b) := by ring
+-    _ = (r*h+q*c)*a := by rw [← hc]; ring
+-    _ = a := by rw [hb, one_mul]
++  linear_combination a*hb - q*hc
+ 
+ theorem solve_c (h c a b r q : B) (hc : c*a = h*b) (hb : r*h+q*c = 1) :
+     c*(r*a+q*b) = b := by
+-  calc
+-    _ = r*(c*a)+q*c*b := by ring
+-    _ = (r*h+q*c)*b := by rw [hc]; ring
+-    _ = b := by rw [hb, one_mul]
++  linear_combination b*hb + r*hc
+ 
+ theorem solve_unique (h c a b r q W : B) (hb : r*h+q*c = 1)
+     (hh : h*W = a) (hy : c*W = b) : W = r*a+q*b := by
+-  calc
+-    W = (r*h+q*c)*W := by rw [hb, one_mul]
+-    _ = r*(h*W)+q*(c*W) := by ring
+-    _ = r*a+q*b := by rw [hh, hy]
++  linear_combination -W*hb + r*hh + q*hy
+ 
+ theorem linear_parameter_relation (h x y α β T : B) (hb : α*h+β*y = 1) :
+     h*(y*T+α*x)-y*(h*T-β*x) = x := by
+-  calc
+-    _ = (α*h+β*y)*x := by ring
+-    _ = x := by rw [hb, one_mul]
++  linear_combination x*hb
+ 
+ theorem linear_parameter_inverse (h x y α β T : B) (hb : α*h+β*y = 1) :
+     α*(h*T-β*x)+β*(y*T+α*x) = T := by
+-  calc
+-    _ = (α*h+β*y)*T := by ring
+-    _ = T := by rw [hb, one_mul]
++  linear_combination T*hb
+ 
+ theorem recover_U (h x y α β U G : B)
+     (hb : α*h+β*y = 1) (hl : h*G-y*U = x) :
+     h*(α*U+β*G)-β*x = U := by
+-  calc
+-    _ = (α*h+β*y)*U+β*(h*G-y*U-x) := by ring
+-    _ = U := by rw [hb, hl]; ring
++  linear_combination U*hb + β*hl
+ 
+ theorem recover_G (h x y α β U G : B)
+     (hb : α*h+β*y = 1) (hl : h*G-y*U = x) :
+     y*(α*U+β*G)+α*x = G := by
+-  calc
+-    _ = (α*h+β*y)*G-α*(h*G-y*U-x) := by ring
+-    _ = G := by rw [hb, hl]; ring
++  linear_combination G*hb - α*hl
+ 
+ theorem original_to_linear (h x y s U V W : B)
+     (hx : U^3+h*V = x) (hy : -U^2+h*W = y) (hs : S h U V W = s) :
+     h*(V+U*W)-y*U = x ∧ h*W = y+U^2 ∧
+       y^2*W = s-h*(V+U*W)^2+2*U*y*(V+U*W) := by
+-  have hw : h*W-U^2 = y := by rw [← hy]; ring
+-  have hS : S h U V W =
+-      h*(V+U*W)^2-2*U*y*(V+U*W)+y^2*W := by
+-    have hh := substitute_S h U (V+U*W) W
+-    have hv : V+U*W-U*W = V := by ring
+-    rw [hv, hw] at hh
+-    exact hh
+-  refine ⟨?_, ?_, ?_⟩
+-  · calc
+-      _ = U^3+h*V+U*(h*W-U^2-y) := by ring
+-      _ = x := by rw [hw, hx]; ring
+-  · rw [← hw]; ring
+-  · rw [← hs, hS]; ring
++  refine ⟨by linear_combination hx + U*hy, by linear_combination hy, ?_⟩
++  rw [← hs, ← hy]; unfold S; ring
+ 
+ theorem linear_to_original (h x y s U G W : B)
+     (hl : h*G-y*U = x) (hw : h*W = y+U^2)
+     (hs : y^2*W = s-h*G^2+2*U*y*G) :
+     U^3+h*(G-U*W) = x ∧ -U^2+h*W = y ∧ S h U (G-U*W) W = s := by
+-  have hh : h*W-U^2 = y := by rw [hw]; ring
+-  refine ⟨?_, ?_, ?_⟩
+-  · calc
+-      _ = h*G-y*U-U*(h*W-U^2-y) := by ring
+-      _ = x := by rw [hl, hh]; ring
+-  · rw [hw]; ring
+-  · rw [substitute_S, hh, hs]; ring
++  refine ⟨by linear_combination hl - U*hw, by linear_combination hw, ?_⟩
++  rw [substitute_S]
++  linear_combination hs + (-2*U*G+(h*W-U^2+y)*W)*hw
+ 
+ end
+ end AbhyankarSathaye
+diff --git a/OAI/AlgebraicGeometry/AbhyankarSathaye/Plane.lean b/OAI/AlgebraicGeometry/AbhyankarSathaye/Plane.lean
+index 859dc55..8c0cb84 100644
+--- a/OAI/AlgebraicGeometry/AbhyankarSathaye/Plane.lean
++++ b/OAI/AlgebraicGeometry/AbhyankarSathaye/Plane.lean
+@@ -1,6 +1,7 @@
+ import OAI.AlgebraicGeometry.AbhyankarSathaye.Quotient
+ import Mathlib.Data.Fin.VecNotation
+ import Mathlib.Tactic.FinCases
++import Mathlib.Tactic.LinearCombination
+ 
+ namespace OAI
+ 
+@@ -29,16 +30,13 @@ theorem relation_h : qvar K 0 = 1+P (qvar K 1) (qvar K 2) (qvar K 3) := by
+   have hz : qmap K (relH K) = 0 := quotient_pair_left (relH K) (relCusp K)
+   have hh : qvar K 0-1-P (qvar K 1) (qvar K 2) (qvar K 3) = 0 := by
+     simpa [relH, qvar] using hz
+-  calc
+-    _ = (qvar K 0-1-P (qvar K 1) (qvar K 2) (qvar K 3))+
+-        (1+P (qvar K 1) (qvar K 2) (qvar K 3)) := by ring
+-    _ = _ := by rw [hh, zero_add]
++  linear_combination hh
+ 
+ theorem relation_cusp : (qvar K 1)^2+(qvar K 2)^3 = qvar K 0*qvar K 3 := by
+   have hz : qmap K (relCusp K) = 0 := quotient_pair_right (relH K) (relCusp K)
+   have hh : (qvar K 1)^2+(qvar K 2)^3-qvar K 3*qvar K 0 = 0 := by
+     simpa [relCusp, qvar] using hz
+-  simpa [mul_comm] using sub_eq_zero.mp hh
++  linear_combination hh
+ 
+ theorem shift_s : (qvar K 1+(qvar K 3)^3)^2+(qvar K 2-(qvar K 3)^2)^3 = qvar K 3 := by
+   rw [shift_universal, relation_cusp, relation_h]
+@@ -46,13 +44,8 @@ theorem shift_s : (qvar K 1+(qvar K 3)^3)^2+(qvar K 2-(qvar K 3)^2)^3 = qvar K 3
+ 
+ theorem bezout : Alpha (qvar K 1) (qvar K 3)*qvar K 0+
+     Beta (qvar K 1) (qvar K 2) (qvar K 3)*qvar K 2 = 1 := by
+-  have he := bezout_certificate (qvar K 0) (qvar K 1) (qvar K 2) (qvar K 3)
+-  have hh : qvar K 0-1-P (qvar K 1) (qvar K 2) (qvar K 3) = 0 := by
+-    rw [relation_h]; ring
+-  have hc : (qvar K 1)^2+(qvar K 2)^3-qvar K 3*qvar K 0 = 0 := by
+-    rw [relation_cusp]; ring
+-  rw [hh, hc, mul_zero, mul_zero, sub_zero] at he
+-  exact sub_eq_zero.mp he
++  linear_combination bezout_certificate (qvar K 0) (qvar K 1) (qvar K 2) (qvar K 3) +
++    (1+2*(qvar K 3)^2*qvar K 1)*relation_h K - 4*(qvar K 3)^4*relation_cusp K
+ 
+ def planeS : MvPolynomial (Fin 2) K := X 0^2+X 1^3
+ def planeX : MvPolynomial (Fin 2) K := X 0-(planeS K)^3
+@@ -62,15 +55,9 @@ def values : Fin 4 → MvPolynomial (Fin 2) K :=
+   ![planeH K, planeX K, planeY K, planeS K]
+ 
+ theorem plane_cusp : (planeX K)^2+(planeY K)^3 = planeH K*planeS K := by
+-  have he := shift_universal (planeX K) (planeY K) (planeS K)
+-  have hx : planeX K+(planeS K)^3 = X 0 := by unfold planeX; ring
+-  have hy : planeY K-(planeS K)^2 = X 1 := by unfold planeY; ring
+-  rw [hx, hy] at he
+-  change planeS K = (planeX K)^2+(planeY K)^3-planeS K*P (planeX K) (planeY K) (planeS K) at he
+-  calc
+-    _ = (planeS K)+planeS K*P (planeX K) (planeY K) (planeS K) := by
+-      exact (eq_sub_iff_add_eq.mp he).symm
+-    _ = _ := by unfold planeH; ring
++  unfold planeH
++  linear_combination (norm := (unfold planeX planeY planeS; ring1))
++    -shift_universal (planeX K) (planeY K) (planeS K)
+ 
+ def forward : Q K →ₐ[K] MvPolynomial (Fin 2) K :=
+   lift_pair (relH K) (relCusp K) (aeval (values K))
+diff --git a/OAI/AlgebraicGeometry/AbhyankarSathaye/Reconstruction.lean b/OAI/AlgebraicGeometry/AbhyankarSathaye/Reconstruction.lean
+index a2f8b14..0a87756 100644
+--- a/OAI/AlgebraicGeometry/AbhyankarSathaye/Reconstruction.lean
++++ b/OAI/AlgebraicGeometry/AbhyankarSathaye/Reconstruction.lean
+@@ -43,11 +43,8 @@ theorem inverse_parameter (h x y s α β T : B) (hb : α*h+β*y = 1) :
+     let G := inverseG x y α T
+     let W := inverseW h y s α β U G
+     parameter α β U (inverseV U G W) W = T := by
+-  dsimp only [parameter, inverseV]
+-  have he := linear_parameter_inverse h x y α β T hb
+-  dsimp [inverseU, inverseG]
+-  convert he using 1
+-  ring
++  dsimp only [parameter, inverseV, inverseU, inverseG]
++  linear_combination linear_parameter_inverse h x y α β T hb
+ 
+ theorem original_reconstruction (h x y s α β U V W : B)
+     (hb : α*h+β*y = 1) (hx : U^3+h*V = x)
+@@ -68,9 +65,7 @@ theorem original_reconstruction (h x y s α β U V W : B)
+     (solve_unique h (y^2) (y+U^2) (s-h*(V+U*W)^2+2*U*y*(V+U*W))
+       (α*(1+β*y)) (β^2) W (squared_bezout h y α β hb) hw hs').symm
+   rw [hww]
+-  refine ⟨rfl, ?_, rfl⟩
+-  unfold inverseV
+-  ring
++  exact ⟨rfl, by simp [inverseV], rfl⟩
+ 
+ end
+ 

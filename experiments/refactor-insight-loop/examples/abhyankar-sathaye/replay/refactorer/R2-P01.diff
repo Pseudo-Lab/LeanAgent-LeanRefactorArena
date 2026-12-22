@@ -1,0 +1,367 @@
+diff --git a/OAI/AlgebraicGeometry/AbhyankarSathaye/FibreFamily.lean b/OAI/AlgebraicGeometry/AbhyankarSathaye/FibreFamily.lean
+new file mode 100644
+index 0000000..6970830
+--- /dev/null
++++ b/OAI/AlgebraicGeometry/AbhyankarSathaye/FibreFamily.lean
+@@ -0,0 +1,361 @@
++import OAI.AlgebraicGeometry.AbhyankarSathaye.Fiber
++import Mathlib.RingTheory.Localization.Away.Basic
++
++namespace OAI
++
++/-!
++# Every fibre `F = c` with `1 + c` a unit is a polynomial ring
++
++For a commutative ring `K` and a unit `λ : Kˣ`, the fibre `F = λ - 1` of the
++Abhyankar–Sathaye polynomial is `K`-isomorphic to `K[X,Y,T]`. The proof is the
++zero-fibre argument with `1` replaced by `λ`:
++
++* `PlaneL`: `K[h,x,y,s]/(h - λ - P, x² + y³ - h s) ≃ K[X,Y]`, because the relation
++  becomes `X² + Y³ = λ s` with `X = x + s³`, `Y = y - s²`, and `λ` is invertible;
++* in that ring `αλ h + βλ y = λ²` (homogenized Bézout certificate);
++* `Lifting.equivalence` (already over any base ring) adds the variable `T`;
++* `PresentationL`: elimination of the auxiliary variables, as for `λ = 1`.
++
++The zero fibre (`λ = 1`) is `fiberEquiv`; nothing here is used by the frozen theorem.
++-/
++
++noncomputable section
++namespace AbhyankarSathaye
++open MvPolynomial
++
++/-- Homogenized Bézout coefficients: `AlphaL 1 = Alpha`, `BetaL 1 = Beta`. -/
++def AlphaL {B : Type*} [CommRing B] (l x s : B) : B := l + 2*s^2*x + 4*s^5
++def BetaL {B : Type*} [CommRing B] (l x y s : B) : B :=
++  (3*s^3 - 3*s*y)*(l + 2*s^2*x) - 4*s^4*y^2
++
++theorem bezout_certificateL {B : Type*} [CommRing B] (l h x y s : B) :
++    AlphaL l x s*h + BetaL l x y s*y - l^2 =
++      (l + 2*s^2*x)*(h - l - P x y s) - 4*s^4*(x^2 + y^3 - s*h) := by
++  unfold AlphaL BetaL P
++  ring
++
++namespace PlaneL
++
++variable {K : Type*} [CommRing K] (l : Kˣ)
++
++def relH : MvPolynomial (Fin 4) K := X 0 - C (l : K) - P (X 1) (X 2) (X 3)
++def relCusp : MvPolynomial (Fin 4) K := X 1^2 + X 2^3 - X 3*X 0
++def ideal : Ideal (MvPolynomial (Fin 4) K) := Ideal.span {relH l, relCusp}
++abbrev Q := MvPolynomial (Fin 4) K ⧸ ideal l
++def qmap : MvPolynomial (Fin 4) K →ₐ[K] Q l := Ideal.Quotient.mkₐ K (ideal l)
++def qvar (i : Fin 4) : Q l := qmap l (X i)
++/-- `λ` and `λ⁻¹` as elements of the quotient. -/
++abbrev lam : Q l := algebraMap K (Q l) (l : K)
++abbrev lamInv : Q l := algebraMap K (Q l) ((l⁻¹ : Kˣ) : K)
++
++theorem lam_mul_lamInv : lam l * lamInv l = 1 := by
++  rw [lam, lamInv, ← map_mul, Units.mul_inv, map_one]
++
++theorem relation_h : qvar l 0 = lam l + P (qvar l 1) (qvar l 2) (qvar l 3) := by
++  have hz : qmap l (relH l) = 0 := quotient_pair_left (relH l) relCusp
++  have hh : qvar l 0 - lam l - P (qvar l 1) (qvar l 2) (qvar l 3) = 0 := by
++    rw [relH, map_sub, map_sub, map_P, ← MvPolynomial.algebraMap_eq, AlgHom.commutes] at hz
++    exact hz
++  linear_combination hh
++
++theorem relation_cusp : (qvar l 1)^2 + (qvar l 2)^3 = qvar l 0*qvar l 3 := by
++  have hz : qmap l (relCusp (K := K)) = 0 := quotient_pair_right (relH l) relCusp
++  have hh : (qvar l 1)^2 + (qvar l 2)^3 - qvar l 3*qvar l 0 = 0 := by
++    simpa [relCusp, qvar] using hz
++  linear_combination hh
++
++/-- The defining relation in the shifted coordinates: `X² + Y³ = λ s`. -/
++theorem shift_s :
++    (qvar l 1 + (qvar l 3)^3)^2 + (qvar l 2 - (qvar l 3)^2)^3 = lam l*qvar l 3 := by
++  rw [shift_universal, relation_cusp, relation_h]
++  ring
++
++/-- Normalized Bézout coefficients `α = λ⁻² αλ`, `β = λ⁻² βλ`. -/
++def alpha : Q l := lamInv l^2*AlphaL (lam l) (qvar l 1) (qvar l 3)
++def beta : Q l := lamInv l^2*BetaL (lam l) (qvar l 1) (qvar l 2) (qvar l 3)
++
++theorem bezout : alpha l*qvar l 0 + beta l*qvar l 2 = 1 := by
++  have hc := bezout_certificateL (lam l) (qvar l 0) (qvar l 1) (qvar l 2) (qvar l 3)
++  have hu := lam_mul_lamInv l
++  unfold alpha beta
++  linear_combination lamInv l^2*hc + lamInv l^2*(lam l + 2*(qvar l 3)^2*qvar l 1)*relation_h l
++    - lamInv l^2*4*(qvar l 3)^4*relation_cusp l + (lam l*lamInv l + 1)*hu
++
++/-! ### The inverse parametrization by `K[X,Y]` -/
++
++def planeS : MvPolynomial (Fin 2) K := C ((l⁻¹ : Kˣ) : K)*(X 0^2 + X 1^3)
++def planeX : MvPolynomial (Fin 2) K := X 0 - (planeS l)^3
++def planeY : MvPolynomial (Fin 2) K := X 1 + (planeS l)^2
++def planeH : MvPolynomial (Fin 2) K := C (l : K) + P (planeX l) (planeY l) (planeS l)
++def values : Fin 4 → MvPolynomial (Fin 2) K := ![planeH l, planeX l, planeY l, planeS l]
++
++theorem C_mul_C_inv : (C (l : K) : MvPolynomial (Fin 2) K)*C ((l⁻¹ : Kˣ) : K) = 1 := by
++  rw [← C_mul, Units.mul_inv, C_1]
++
++theorem plane_cusp : (planeX l)^2 + (planeY l)^3 = planeH l*planeS l := by
++  have hs := shift_universal (planeX l) (planeY l) (planeS l)
++  have hu := C_mul_C_inv l
++  have e1 : planeX l + (planeS l)^3 = X 0 := by unfold planeX; ring
++  have e2 : planeY l - (planeS l)^2 = X 1 := by unfold planeY; ring
++  rw [e1, e2] at hs
++  unfold planeH
++  have e3 : (C (l : K) : MvPolynomial (Fin 2) K)*planeS l = X 0^2 + X 1^3 := by
++    unfold planeS
++    linear_combination (X 0^2 + X 1^3)*hu
++  linear_combination -hs - e3
++
++def forward : Q l →ₐ[K] MvPolynomial (Fin 2) K :=
++  lift_pair (relH l) relCusp (aeval (values l))
++    (by simp [relH, values, planeH])
++    (by simp [relCusp, values, plane_cusp, mul_comm])
++
++@[simp] theorem forward_qvar (i : Fin 4) : forward l (qvar l i) = values l i := by
++  change aeval (values l) (X i) = values l i
++  exact aeval_X _ _
++
++def backward : MvPolynomial (Fin 2) K →ₐ[K] Q l :=
++  aeval ![qvar l 1 + (qvar l 3)^3, qvar l 2 - (qvar l 3)^2]
++
++@[simp] theorem backward_C (a : K) : backward l (C a) = algebraMap K (Q l) a := by
++  simp [backward]
++
++@[simp] theorem backward_planeS : backward l (planeS l) = qvar l 3 := by
++  have h1 : backward l (X 0^2 + X 1^3) = lam l*qvar l 3 := by
++    simpa [backward] using shift_s l
++  have hu := lam_mul_lamInv l
++  rw [planeS, map_mul, h1, backward_C]
++  change lamInv l*(lam l*qvar l 3) = qvar l 3
++  linear_combination qvar l 3*hu
++
++@[simp] theorem backward_planeX : backward l (planeX l) = qvar l 1 := by
++  simp only [planeX, map_sub, map_pow, backward_planeS]
++  simp [backward]
++
++@[simp] theorem backward_planeY : backward l (planeY l) = qvar l 2 := by
++  simp only [planeY, map_add, map_pow, backward_planeS]
++  simp [backward]
++
++@[simp] theorem backward_planeH : backward l (planeH l) = qvar l 0 := by
++  simp only [planeH, map_add, map_P, backward_C, backward_planeX, backward_planeY,
++    backward_planeS]
++  exact (relation_h l).symm
++
++theorem forward_backward : (forward l).comp (backward l) = AlgHom.id K _ := by
++  apply MvPolynomial.algHom_ext
++  intro i
++  fin_cases i <;> simp [backward, values, planeX, planeY]
++
++theorem backward_forward : (backward l).comp (forward l) = AlgHom.id K _ := by
++  apply Ideal.Quotient.algHom_ext
++  apply MvPolynomial.algHom_ext
++  intro i
++  change backward l (forward l (qvar l i)) = qvar l i
++  rw [forward_qvar]
++  fin_cases i <;> simp [values]
++
++/-- `K[h,x,y,s]/(h - λ - P, x² + y³ - h s) ≃ K[X,Y]`. -/
++def equivalence : Q l ≃ₐ[K] MvPolynomial (Fin 2) K :=
++  AlgEquiv.ofAlgHom (forward l) (backward l) (forward_backward l) (backward_forward l)
++
++end PlaneL
++
++/-! ### Elimination: `K[h,u,v,w]/(h - λ - P(x,y,S)) ≃ L_λ` -/
++
++namespace PresentationL
++
++variable {K : Type*} [CommRing K] (l : Kˣ)
++
++/-- `F_λ = h - λ - P(x,y,S)`; for `λ = 1 + c` this is `F - c`. -/
++def FL : MvPolynomial (Fin 4) K := h - C (l : K) - p
++
++abbrev B := PlaneL.Q l
++abbrev hB : B l := PlaneL.qvar l 0
++abbrev xB : B l := PlaneL.qvar l 1
++abbrev yB : B l := PlaneL.qvar l 2
++abbrev sB : B l := PlaneL.qvar l 3
++abbrev L := Lifting.Q (hB l) (xB l) (yB l) (sB l)
++abbrev D := MvPolynomial (Fin 4) K ⧸ Ideal.span {FL l}
++
++def dmap : MvPolynomial (Fin 4) K →ₐ[K] D l := Ideal.Quotient.mkₐ K _
++def lcoef : B l →ₐ[K] L l := IsScalarTower.toAlgHom K (B l) (L l)
++def lvar (i : Fin 3) : L l := Lifting.qvar (hB l) (xB l) (yB l) (sB l) i
++
++theorem dmap_FL : (dmap l (FL l) : D l) = 0 := Ideal.Quotient.mk_singleton_self (FL l)
++
++theorem dmap_relation :
++    dmap l h - algebraMap K (D l) (l : K) - P (dmap l x) (dmap l y) (dmap l s) = 0 := by
++  have hz : dmap l (h - C (l : K) - P x y s) = 0 := dmap_FL l
++  rw [map_sub, map_sub, ← MvPolynomial.algebraMap_eq, AlgHom.commutes, map_P] at hz
++  exact hz
++
++def auxValues : Fin 4 → D l := ![dmap l h, dmap l x, dmap l y, dmap l s]
++def auxEval : MvPolynomial (Fin 4) K →ₐ[K] D l := aeval (auxValues l)
++
++theorem auxEval_h : auxEval l (PlaneL.relH l) = 0 := by
++  rw [PlaneL.relH, map_sub, map_sub, map_P]
++  simpa [auxEval, auxValues] using dmap_relation l
++
++theorem auxEval_cusp : auxEval l (PlaneL.relCusp (K := K)) = 0 := by
++  calc
++    _ = dmap l (x^2+y^3-s*h) := by simp [PlaneL.relCusp, auxEval, auxValues]
++    _ = 0 := by rw [cusp]; simp [mul_comm]
++
++def auxToD : B l →ₐ[K] D l :=
++  lift_pair (PlaneL.relH l) PlaneL.relCusp (auxEval l) (auxEval_h l) (auxEval_cusp l)
++
++@[simp] theorem auxToD_qvar (i : Fin 4) : auxToD l (PlaneL.qvar l i) = auxValues l i := by
++  change aeval (auxValues l) (X i) = auxValues l i
++  exact aeval_X _ _
++
++def liftValues : Fin 3 → D l := ![dmap l u, dmap l v, dmap l w]
++def liftEval : MvPolynomial (Fin 3) (B l) →ₐ[K] D l := aevalTower (auxToD l) (liftValues l)
++
++theorem liftEval_x : liftEval l (Lifting.relX (hB l) (xB l)) = 0 := by
++  simp [liftEval, Lifting.relX, liftValues, auxValues, x]
++
++theorem liftEval_y : liftEval l (Lifting.relY (hB l) (yB l)) = 0 := by
++  simp [liftEval, Lifting.relY, liftValues, auxValues, y]
++
++theorem liftEval_s : liftEval l (Lifting.relS (hB l) (sB l)) = 0 := by
++  simp [liftEval, Lifting.relS, liftValues, auxValues, s]
++
++def toOriginal : L l →ₐ[K] D l :=
++  lift_triple (Lifting.relX (hB l) (xB l)) (Lifting.relY (hB l) (yB l))
++    (Lifting.relS (hB l) (sB l)) (liftEval l) (liftEval_x l) (liftEval_y l) (liftEval_s l)
++
++@[simp] theorem toOriginal_lvar (i : Fin 3) : toOriginal l (lvar l i) = liftValues l i := by
++  change aevalTower (auxToD l) (liftValues l) (X i) = liftValues l i
++  exact aevalTower_X _ _ _
++
++@[simp] theorem toOriginal_lcoef (b : B l) : toOriginal l (lcoef l b) = auxToD l b := by
++  change aevalTower (auxToD l) (liftValues l) (C b) = auxToD l b
++  simp
++
++def originalValues : Fin 4 → L l := ![lcoef l (hB l), lvar l 0, lvar l 1, lvar l 2]
++def originalEval : MvPolynomial (Fin 4) K →ₐ[K] L l := aeval (originalValues l)
++
++@[simp] theorem originalEval_h : originalEval l h = lcoef l (hB l) := by
++  simp [originalEval, originalValues, h]
++@[simp] theorem originalEval_u : originalEval l u = lvar l 0 := by
++  simp [originalEval, originalValues, u]
++@[simp] theorem originalEval_v : originalEval l v = lvar l 1 := by
++  simp [originalEval, originalValues, v]
++@[simp] theorem originalEval_w : originalEval l w = lvar l 2 := by
++  simp [originalEval, originalValues, w]
++
++@[simp] theorem originalEval_x : originalEval l x = lcoef l (xB l) := by
++  simpa [x, lcoef, lvar] using (Lifting.quotient_relations (hB l) (xB l) (yB l) (sB l)).1
++@[simp] theorem originalEval_y : originalEval l y = lcoef l (yB l) := by
++  simpa [y, lcoef, lvar] using (Lifting.quotient_relations (hB l) (xB l) (yB l) (sB l)).2.1
++@[simp] theorem originalEval_s : originalEval l s = lcoef l (sB l) := by
++  simpa [s, lcoef, lvar] using (Lifting.quotient_relations (hB l) (xB l) (yB l) (sB l)).2.2
++
++theorem originalEval_FL : originalEval l (FL l) = 0 := by
++  have he : hB l - PlaneL.lam l - P (xB l) (yB l) (sB l) = 0 := by
++    linear_combination PlaneL.relation_h l
++  have h2 := congrArg (lcoef l) he
++  rw [map_sub, map_sub, map_P, AlgHom.commutes, map_zero] at h2
++  change originalEval l (h - C (l : K) - P x y s) = 0
++  rw [map_sub, map_sub, ← MvPolynomial.algebraMap_eq, AlgHom.commutes, map_P,
++    originalEval_h, originalEval_x, originalEval_y, originalEval_s]
++  exact h2
++
++def fromOriginal : D l →ₐ[K] L l := Ideal.Quotient.liftₐ _ (originalEval l) fun _ hz => by
++  obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp hz
++  simp [originalEval_FL]
++
++@[simp] theorem fromOriginal_dmap (f : MvPolynomial (Fin 4) K) :
++    fromOriginal l (dmap l f) = originalEval l f := rfl
++
++theorem to_from : (toOriginal l).comp (fromOriginal l) = AlgHom.id K (D l) := by
++  apply Ideal.Quotient.algHom_ext
++  apply MvPolynomial.algHom_ext
++  intro i
++  change toOriginal l (fromOriginal l (dmap l (X i))) = dmap l (X i)
++  rw [fromOriginal_dmap]
++  fin_cases i <;> simp [originalEval, originalValues, auxValues, liftValues, h, u, v, w]
++
++theorem from_auxToD : (fromOriginal l).comp (auxToD l) = lcoef l := by
++  apply Ideal.Quotient.algHom_ext
++  apply MvPolynomial.algHom_ext
++  intro i
++  change fromOriginal l (auxToD l (PlaneL.qvar l i)) = lcoef l (PlaneL.qvar l i)
++  rw [auxToD_qvar]
++  fin_cases i <;> simp [auxValues]
++
++theorem from_to : (fromOriginal l).comp (toOriginal l) = AlgHom.id K (L l) := by
++  apply Ideal.Quotient.algHom_ext
++  apply MvPolynomial.algHom_ext'
++  · apply AlgHom.ext
++    intro b
++    change fromOriginal l (toOriginal l (lcoef l b)) = lcoef l b
++    rw [toOriginal_lcoef]
++    exact AlgHom.congr_fun (from_auxToD l) b
++  · intro i
++    change fromOriginal l (toOriginal l (lvar l i)) = lvar l i
++    rw [toOriginal_lvar]
++    fin_cases i <;> simp [liftValues]
++
++def eliminationEquiv : L l ≃ₐ[K] D l :=
++  AlgEquiv.ofAlgHom (toOriginal l) (fromOriginal l) (to_from l) (from_to l)
++
++end PresentationL
++
++/-! ### The fibre theorem -/
++
++/-- `K[X,Y][T] ≃ K[X,Y,T]` for an arbitrary commutative ring (generic form of `flattenPlane`). -/
++def flattenPlaneK (K : Type*) [CommRing K] : Polynomial (MvPolynomial (Fin 2) K) ≃ₐ[K] MvPolynomial (Fin 3) K :=
++  (MvPolynomial.finSuccEquiv K 2).symm.trans (renameEquiv K variableOrder)
++
++section Fibre
++open PresentationL
++
++variable {K : Type*} [CommRing K]
++
++/-- `K[h,u,v,w]/(h - λ - P(x,y,S)) ≃ K[X,Y,T]` for every unit `λ`. -/
++def fibreEquivUnit (l : Kˣ) : D l ≃ₐ[K] MvPolynomial (Fin 3) K :=
++  (eliminationEquiv l).symm.trans
++    (((Lifting.equivalence (hB l) (xB l) (yB l) (sB l) (PlaneL.alpha l) (PlaneL.beta l)
++        (PlaneL.relation_cusp l) (PlaneL.bezout l)).restrictScalars K).trans
++      ((Polynomial.mapAlgEquiv (PlaneL.equivalence l)).trans (flattenPlaneK K)))
++
++theorem span_F_sub_C (c : K) (hc : IsUnit (1 + c)) :
++    Ideal.span {(F : MvPolynomial (Fin 4) K) - C c} = Ideal.span {FL hc.unit} := by
++  congr 2
++  rw [FL, IsUnit.unit_spec, F, C_add, C_1]
++  ring
++
++/-- **Fibre theorem.** For every commutative ring `K` and every `c : K` with `1 + c` a unit,
++`K[h,u,v,w]/(F - c)` is a polynomial ring in three variables. -/
++def fibreEquiv (c : K) (hc : IsUnit (1 + c)) :
++    (MvPolynomial (Fin 4) K ⧸ Ideal.span {(F : MvPolynomial (Fin 4) K) - C c})
++      ≃ₐ[K] MvPolynomial (Fin 3) K :=
++  (Ideal.quotientEquivAlgOfEq K (span_F_sub_C c hc)).trans (fibreEquivUnit hc.unit)
++
++theorem fibre_isPolynomial (c : K) (hc : IsUnit (1 + c)) :
++    Nonempty ((MvPolynomial (Fin 4) K ⧸ Ideal.span {(F : MvPolynomial (Fin 4) K) - C c})
++      ≃ₐ[K] MvPolynomial (Fin 3) K) :=
++  ⟨fibreEquiv c hc⟩
++
++/-- **Relative form, base-changed.** Over `A = K[c, (1+c)⁻¹]` (the punctured line
++`c ≠ -1`), the generic fibre `A[h,u,v,w]/(F - c)` is `A`-isomorphic to `A[X,Y,T]`.
++(Identifying `A[h,u,v,w]/(F - c)` with `K[h,u,v,w][(1+F)⁻¹]` is not formalized here.) -/
++theorem fibre_over_punctured_line :
++    Nonempty ((MvPolynomial (Fin 4) (Localization.Away (1 + Polynomial.X : Polynomial K)) ⧸
++        Ideal.span {(F : MvPolynomial (Fin 4) (Localization.Away (1 + Polynomial.X : Polynomial K)))
++          - C (algebraMap (Polynomial K) (Localization.Away (1 + Polynomial.X : Polynomial K))
++              Polynomial.X)})
++      ≃ₐ[Localization.Away (1 + Polynomial.X : Polynomial K)]
++        MvPolynomial (Fin 3) (Localization.Away (1 + Polynomial.X : Polynomial K))) := by
++  refine fibre_isPolynomial _ ?_
++  have hu := IsLocalization.Away.algebraMap_isUnit
++    (S := Localization.Away (1 + Polynomial.X : Polynomial K)) (1 + Polynomial.X : Polynomial K)
++  rwa [RingHom.map_add, RingHom.map_one] at hu
++
++end Fibre
++
++end AbhyankarSathaye
++
++end
++
++end OAI

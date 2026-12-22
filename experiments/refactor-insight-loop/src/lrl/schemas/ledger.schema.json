@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lrl ledger record (one JSON object per line)",
+  "type": "object",
+  "required": ["ts", "event"],
+  "properties": {
+    "ts": {"type": "string"},
+    "event": {"enum": ["phase", "baseline", "oracle", "proposal", "proposal_rejected", "refactor",
+                       "review", "candidate", "drop", "integrate", "plan", "distill", "audit", "final", "error"]},
+    "round": {"type": "integer"},
+    "id": {"type": "string"}
+  }
+}
