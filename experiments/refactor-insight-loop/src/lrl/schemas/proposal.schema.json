@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lrl proposal",
+  "type": "object",
+  "required": ["id", "kind", "files", "intent"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9-]{1,40}$"},
+    "kind": {"enum": ["generalize", "mathlib_replace", "dedupe", "relocate", "restructure", "rename", "formalize"]},
+    "files": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+    "intent": {"type": "string", "minLength": 1},
+    "acceptance_hypothesis": {"type": "string"},
+    "risk": {"enum": ["low", "med", "high"]}
+  }
+}

@@ -1,0 +1,176 @@
+Replay of session1 planner output.
+<<<FILE skeleton.md>>>
+# A2 skeleton: Abhyankar–Sathaye counterexample
+
+Notation: K = base ring (ℂ in paper and Lean). R = K[h,u,v,w].
+x = u³+hv, y = −u²+hw, s = S(h,u,v,w) = 2u³v+3u⁴w+h(v²−3u²w²)+h²w³,
+p = P(x,y,s) = −2s²x+3sy²−3s³y, F = h−p−1. X = x+s³, Y = y−s².
+(F has integer coefficients: 69 terms, total degree 17; checked by exact arithmetic.)
+
+## 1. Proof in steps
+
+S1. Cusp identity. x²+y³ = h·s in R.
+    Reason: (u³+hv)²+(−u²+hw)³ ≡ u⁶−u⁶ = 0 mod h; the quotient is S. A ℤ-identity.
+S2. Shift identity. For formal x,y,s: (x+s³)²+(y−s²)³ = x²+y³−s·P(x,y,s).
+    Reason: expand; the s⁶ terms cancel. ℤ-identity.
+S3. Plane. B := K[h,x,y,s]/(h−1−P, x²+y³−sh) ≅ K[X,Y], X = x+s³, Y = y−s².
+    Reason: by S2 the second relation becomes X²+Y³ = s; eliminate h, then s. Inverse:
+    s = X²+Y³, x = X−s³, y = Y+s², h = 1+P(x,y,s).
+S4. Unit ideal. αh+βy = 1 in B with α = 1+2s²x+4s⁵, β = (3s³−3sy)(1+2s²x)−4s⁴y².
+    Reason: ℤ-identity αh+βy−1 = (1+2s²x)(h−1−P) − 4s⁴(x²+y³−sh). (Paper main text instead:
+    mod (h,y), x² = 0 and 2s²x = 1; square.)
+S5. Lifting lemma (paper Lemma 2.1). For any comm ring B and h,x,y,s,α,β ∈ B with x²+y³ = hs,
+    αh+βy = 1: C := B[U,V,W]/(U³+hV−x, −U²+hW−y, S(h,U,V,W)−s) ≅ B[T].
+    Reason: (a) G = V+UW makes relations hG−yU = x, hW = y+U², y²W = s−hG²+2UyG;
+    (b) the two W-equations are compatible (y²a−hb = (hG−yU)²+y³−hs = 0) and r = α(1+βy),
+    q = β² satisfy rh+qy² = 1, so W = W₀ := ra+qb is forced and solves both;
+    (c) hG−yU = x is parametrized by U = hT−βx, G = yT+αx, T = αU+βG.
+S6. Elimination. C (over B of S3) ≅ R/(F).
+    Reason: in K[h,x,y,s,u,v,w] the three lifting relations eliminate x,y,s; then
+    x²+y³−sh ↦ 0 by S1 and h−1−P ↦ F.
+S7. Zero fibre. R/(F) ≅ C ≅ B[T] ≅ K[X,Y][T] ≅ K[X,Y,T]. Compose S6, S5 (with S4), S3.
+S8. Ambient identity + critical point. X²+Y³ = s(1+F) in R (S1+S2). At a point with
+    X = Y = 0, s = 1, F = −1, differentiating gives 0 = (1+F)ds + s dF = dF.
+    Paper's point P = (2,0,−1/2,1/2); Lean uses the same point.
+S9. Critical-point obstruction. If e is a K-algebra automorphism of K[z] with e(z_i) = F, then
+    F has no point with ∇F = 0. Reason: chain rule on e⁻¹ gives
+    1 = ∂_i(e⁻¹F) = Σ_j e⁻¹(∂_jF)·∂_i(e⁻¹z_j); apply e, evaluate at the point: 1 = 0.
+S10. Stabilization n ≥ 4. Same F in K[z₁..z_n]: quotient ≅ (R/F)[n−4 vars] ≅ K[n−1 vars];
+    point (P,0,...,0) still critical. Lean covers n = 4 uniformly.
+
+## 2. Lean anchors
+
+S1: Identities.lean:cusp_universal, Identities.lean:cusp.
+S2: Identities.lean:shift_universal, Identities.lean:shift.
+S3: Plane.lean:equivalence (via Plane.lean:forward, backward, plane_cusp, shift_s, forward_backward,
+    backward_forward). NO anchor for the paper's intermediate K[X,Y,s]/(X²+Y³−s) in (3.5).
+S4: Identities.lean:bezout_certificate, Plane.lean:bezout. NO anchor for the main-text
+    "square 2s²x = 1" argument (Lean uses only the Appendix A certificate).
+S5: Lifting.lean:equivalence. Pieces: (a) LiftingIdentities.lean:substitute_S,
+    original_to_linear, linear_to_original; (b) compatibility, squared_bezout, solve_h,
+    solve_c, solve_unique; (c) linear_parameter_relation, linear_parameter_inverse, recover_U,
+    recover_G; assembled in Reconstruction.lean:inverse_relations, inverse_parameter,
+    original_reconstruction. NO single anchor on the main path for the paper's C ≅ A and
+    A[W]/(hW−a, y²W−b) ≅ A. They exist as LinearElimination.lean:linear_ideal,
+    linear_equations_quotient_equiv and LinearPresentation.lean:equivalence, W_ideal, but
+    those are NOT used by the target (dead code; only imported by Counterexample.lean).
+S6: Presentation.lean:eliminationEquiv (toOriginal, fromOriginal, to_from, from_to,
+    originalEval_F, auxEval_h, auxEval_cusp, from_auxToD).
+S7: Fiber.lean:fiberEquiv (liftedEquiv, planeExtensionEquiv, flattenPlane).
+    Appendix A explicit formulas: FiberFormulas.lean:explicit_inverse_formulas,
+    fiberEquiv_symm_X0/X1/X2. NOT used by the target (dead code).
+S8: Identities.lean:ambient; CriticalPoint.lean:critical_of_ambient_identity,
+    critical_derivatives, eval_x, eval_y, eval_s, eval_p, eval_F, eval_shiftX, eval_shiftY.
+S9: NonCoordinate.lean:polynomial_chain_rule, no_coordinate_of_critical, F_not_coordinate.
+S10: Stabilization.lean:extendedF, extendedFiberEquiv, extendedF_critical,
+    extendedF_not_coordinate; Counterexample.lean:exists_noncoordinate_polynomial.
+Target dependency note: exists_noncoordinate_polynomial = counterexample.2.2.2.2, which uses only
+extendedFiberEquiv and extendedF_not_coordinate. F_not_coordinate, critical_derivatives (n = 4
+specific) and FiberFormulas/LinearPresentation/LinearElimination are off the target path.
+
+## 3. Essential vs incidental
+
+Essential (survives any reformalization):
+- S1 cusp divisibility; S2 shift so the zero-fibre base B is a plane; S4 (h,y) = (1);
+- S5 lifting lemma, all three moves: G = V+UW linearization, Bezout solve of compatible linear
+  equations (no division, works with zero divisors), linear parametrization by T = αU+βG;
+- S6 the observation that C is a re-presentation of R/(F);
+- S8 ambient identity X²+Y³ = s(1+F) and a point with X = Y = 0, s unit, F = −1;
+- S9 critical point ⇒ not a coordinate (chain rule).
+Incidental (artifacts of this encoding):
+- two-stage quotient tower (B = quotient; L = MvPolynomial (Fin 3) B ⧸ ideal) instead of one
+  presentation; IsScalarTower plumbing (lcoef, auxToD, from_auxToD);
+- isos proved by explicit inverse maps checked on generators rather than ideal equalities
+  (Plane, Lifting, Presentation);
+- specific α,β (explicit certificate) instead of ∃α,β;
+- variable indexing: Fin 4 ordered (h,x,y,s) / (h,u,v,w), Fin.cons via finSuccEquiv and the
+  permutation variableOrder in Fiber.lean:flattenPlane;
+- helpers lift_pair, lift_triple, quotient_pair_*, quotient_triple_* (Quotient.lean), and
+  map_S/map_P/map_Alpha/map_Beta/map_inverse* (RingHomClass push-through);
+- hard-coded ℂ and the point with 1/2 (see §5);
+- Fin(n−4) ⊕ Fin 4 / Fin(n−4) ⊕ Fin 3 block equivalences (Stabilization.lean:blocksToAmbient,
+  blocksToOutput);
+- the 5-way conjunction Counterexample.lean:counterexample;
+- dead files LinearElimination.lean, LinearPresentation.lean, FiberFormulas.lean.
+
+## 4. Lean-only content (paper skips)
+
+- Descending K-algebra maps to quotients and checking both composites on generators
+  (Ideal.Quotient.algHom_ext + MvPolynomial.algHom_ext). Paper: "presentation ⇒ isomorphism".
+- S6 tower matching: B → L is a map of K-algebras and fromOriginal ∘ auxToD = lcoef
+  (Presentation.lean:from_auxToD). Paper: one sentence "eliminate x,y,s".
+- Polynomial chain rule for pderiv along an arbitrary AlgHom MvPolynomial σ B → MvPolynomial τ B
+  (NonCoordinate.lean:polynomial_chain_rule; proved by MvPolynomial.induction_on). Paper uses
+  the analytic Jacobian chain rule. Needs Fintype σ (finite sum).
+- Nontriviality of the base to get 1 ≠ 0 (no_coordinate_of_critical).
+- "Coordinate" encoded as ∃ e : K[σ] ≃ₐ K[σ], ∃ i, e(X i) = F (any index, algebra-side, e acts
+  on polynomials, not points). Equivalent to the paper's "first component of an automorphism of
+  Aⁿ" but the direction (e vs e⁻¹) must be handled: Lean differentiates e.symm then applies e.
+- B[T] = Polynomial B vs MvPolynomial; Polynomial (MvPolynomial (Fin 2) K) ≅ MvPolynomial (Fin 3) K
+  (Fiber.lean:flattenPlane).
+- Quotient commutes with adjoining variables: (K[z',R-vars]/(F)) ≅ (R/(F))[z']
+  (MvPolynomial.quotientEquivQuotientMvPolynomial, sumAlgEquiv, Ideal.quotientEquivAlg) and the
+  index arithmetic (n−4)+3 = n−1 (finCongr, omega).
+- n = 4 handled through the same extendedF (rename into Fin 4, with Fin 0 extra variables).
+
+## 5. Generality audit (weakest hypotheses)
+
+Key finding: nothing uses ℂ beyond "nontrivial commutative ring", once the critical point is
+replaced by an integer point. Exact check (Fraction arithmetic): at P' = (h,u,v,w) = (2,−1,0,1):
+x = −1, y = 1, s = 1, X = Y = 0, F = −1, ∇F = 0. (General family: (2t⁵, −t, 0, t⁻³), t a unit;
+paper's P is on the family u = 0: (2t⁵, 0, −1/(2t²), 1/(2t³)), which needs 1/2.)
+All values at P' are ℤ-computations, so they hold in every comm ring (in char 2, P' = (0,1,0,1)).
+
+Per file / step:
+- Identities.lean (S1,S2,S4,S8 identities): any CommRing (ℤ-identities). S,P,Alpha,Beta already
+  generic. R, h,u,v,w,x,y,s,p,F,shiftX,shiftY,ambient: hard-coded ℂ; any CommRing K suffices.
+- Quotient.lean: any CommRing (already generic).
+- Plane.lean (S3,S4): any CommRing K (already generic in K).
+- LiftingIdentities.lean, Reconstruction.lean, Lifting.lean (S5): any CommRing B, including the
+  zero ring and rings with zero divisors (already generic). No 2⁻¹ used.
+- LinearElimination.lean, LinearPresentation.lean: any CommRing (already generic; unused).
+- Presentation.lean (S6): ℂ hard-coded; any CommRing K suffices (only Plane K, Lifting, quotient API).
+- Fiber.lean (S7): ℂ hard-coded; any CommRing K (finSuccEquiv, renameEquiv, mapAlgEquiv generic).
+- FiberFormulas.lean: ℂ hard-coded; any CommRing K (unused by target).
+- CriticalPoint.lean (S8): critical_of_ambient_identity already any CommRing B, any σ (could
+  weaken hE : eval E = 1 to IsUnit). criticalPoint = (2,0,−1/2,1/2) needs Invertible (2:K)
+  (eval_x: h·v = 2·(−1/2) = −1; eval_s: h v² + h² w³ = 2·¼ + 4·⅛ = 1). Proofs use norm_num on ℂ.
+  With P' = (2,−1,0,1): any CommRing K; no 1/2, no char hypothesis.
+- NonCoordinate.lean (S9): chain rule any CommRing B, Fintype σ; obstruction needs
+  CommRing + Nontrivial B. No field, no char 0. (Nontrivial is necessary: over the zero ring
+  every polynomial is a coordinate.)
+- Stabilization.lean (S10): ℂ hard-coded; fibre part any CommRing K; non-coordinate part
+  CommRing + Nontrivial K (with P' or with Invertible 2 for P). Extended point pads with 0.
+- Counterexample.lean: target statement is frozen over ℂ; a generic theorem over
+  [CommRing K] [Nontrivial K] specializes to it. Zero-fibre iso alone needs only CommRing K.
+Summary: fibre iso — any CommRing; non-coordinate — Nontrivial CommRing (with P'), or
+Nontrivial + Invertible 2 (with paper's P). Char 0 / field / algebraically closed: never used.
+
+## 6. Paper vs Lean route differences
+
+D1 Lemma 2.1: paper proves C ≅ A[W]/(hW−a, y²W−b) ≅ A ≅ B[T] by ideal equalities. Lean main
+   path (Lifting.lean:equivalence) writes direct mutually inverse maps C ⇄ B[T]
+   (T ↦ αU+β(V+UW); U,V,W ↦ inverseU/V/W) and checks composites via
+   Reconstruction.lean:original_reconstruction / inverse_parameter / inverse_relations. The
+   paper's route is formalized in LinearElimination.lean/LinearPresentation.lean but unused.
+   Existence of W₀ uses solve_h/solve_c; uniqueness uses solve_unique (instead of the ideal identity).
+D2 (3.5): paper goes through K[X,Y,s]/(X²+Y³−s); Lean Plane.lean:equivalence goes directly
+   B ⇄ K[X,Y] by explicit maps.
+D3 (h,y) = B: paper main text uses the mod-(h,y) squaring argument; Lean uses the Appendix A
+   certificate (A.1)-(A.2) only.
+D4 S9: paper: Jacobian matrix of automorphism invertible (all rows); Lean uses only one row,
+   via an algebraic chain rule, and concludes 1 = 0 (needs Nontrivial).
+D5 Corollary 1.2: paper treats n = 4 separately; Lean's exists_noncoordinate_polynomial uses
+   extendedF for all n ≥ 4 and does not go through F_not_coordinate / critical_derivatives.
+D6 Hypothesis form: paper's (h,y) = B is existential; Lean passes explicit α,β with αh+βy = 1.
+No mathematical discrepancy found: identities (2.4), (3.3), (3.8), (A.2) and the values at P
+check out; paper's P and Lean's criticalPoint agree.
+
+<<<END>>>
+<<<FILE proposals.jsonl>>>
+{"id": "R1-P01", "kind": "relocate", "files": ["OAI/AlgebraicGeometry/AbhyankarSathaye/FiberFormulas.lean", "OAI/AlgebraicGeometry/AbhyankarSathaye/LinearPresentation.lean", "OAI/AlgebraicGeometry/AbhyankarSathaye/LinearElimination.lean", "OAI/AlgebraicGeometry/AbhyankarSathaye/Appendix/FiberFormulas.lean (new)", "OAI/AlgebraicGeometry/AbhyankarSathaye/Appendix/LinearPresentation.lean (new)", "OAI/AlgebraicGeometry/AbhyankarSathaye/Appendix/LinearElimination.lean (new)", "OAI/AlgebraicGeometry/AbhyankarSathaye/Fiber.lean (lines 26-49 only)", "OAI/AlgebraicGeometry/AbhyankarSathaye/Counterexample.lean (import lines 1-3 only)"], "intent": "Relocate, don't delete. git mv FiberFormulas.lean, LinearElimination.lean, LinearPresentation.lean -> AbhyankarSathaye/Appendix/. Appendix/ stays under the lakefile glob OAI.AlgebraicGeometry.AbhyankarSathaye.+, so `lake build OAI` still compiles it. Fix imports: Appendix/LinearPresentation imports ...Lifting and ...Appendix.LinearElimination; Appendix/FiberFormulas imports ...Fiber. Move Fiber.le", "acceptance_hypothesis": "The gate passes unchanged, since no reachable declaration moves. Top-level code_lines drops by about 265 and reach.unreachable by about 52 (22 FiberFormulas + 22 LinearPresentation + 2 LinearElimination + 6 flattenPlane lemmas). Expected clarity is +1: the main directory now holds exactly the proof ", "risk": "low"}
+{"id": "R1-P02", "kind": "restructure", "files": ["OAI/AlgebraicGeometry/AbhyankarSathaye/LiftingIdentities.lean", "OAI/AlgebraicGeometry/AbhyankarSathaye/Plane.lean (theorem proofs only: relation_h, relation_cusp, bezout, plane_cusp; + import)", "OAI/AlgebraicGeometry/AbhyankarSathaye/Reconstruction.lean (proofs of inverse_parameter, original_reconstruction tail only)"], "intent": "Tactic-level change: replace the Bézout/certificate `calc` blocks with one-line `linear_combination` certificates. Add `import Mathlib.Tactic.LinearCombination` to LiftingIdentities.lean and Plane.lean. LiftingIdentities.lean (coefficients derived by hand and checked by expansion): squared_bezout := linear_combination (1+β*y)*hb; solve_h := linear_combination a*hb - q*hc; solve_c := linear_combina", "acceptance_hypothesis": "The gate passes, code_lines drops by about 45 (±10), and ring calls drop by about 20. Expected clarity is +1: every proof is now the Bézout or cusp certificate itself (essential steps S4/S5b in skeleton.md), with no calc scaffolding. compatibility_identity is gone as a separate declaration.", "risk": "low"}
+{"id": "R1-P03", "kind": "generalize", "files": ["OAI/AlgebraicGeometry/AbhyankarSathaye/Identities.lean", "OAI/AlgebraicGeometry/AbhyankarSathaye/CriticalPoint.lean", "OAI/AlgebraicGeometry/AbhyankarSathaye/NonCoordinate.lean (F_not_coordinate only)", "OAI/AlgebraicGeometry/AbhyankarSathaye/Counterexample.lean (statement of `counterexample`, lines ~19-29, ascriptions only)", "OAI/AlgebraicGeometry/AbhyankarSathaye/Presentation.lean (ONLY `abbrev D` line, ascription, if needed)", "OAI/AlgebraicGeometry/AbhyankarSathaye/Fiber.lean (ONLY fiberEquiv signature, ascription, if needed)", "OAI/AlgebraicGeometry/AbhyankarSathaye/Stabilization.lean (ONLY inside extendedFiberEquiv, ascription, if needed)"], "intent": "SLICE 1 of the generalization: make the ℤ-identity layer and the n=4 non-coordinate argument generic, using the integer critical point (h,u,v,w) = (2,-1,0,1). The orchestrator verified F = -1 and ∇F = 0 there, with x=-1, y=1, s=1, p=2 and shiftX = shiftY = 0. Identities.lean: add `variable {K : Type*} [CommRing K]`. h,u,v,w,x,y,s,p,F,shiftX,shiftY become MvPolynomial (Fin 4) K with K implicit, in ", "acceptance_hypothesis": "The gate passes: the frozen ℂ statement still closes, the axioms are unchanged, and the theorem name and type are untouched. F_not_coordinate, critical_derivatives and eval_F hold for every [CommRing K] (plus [Nontrivial K] where needed), with ℂ as an instance. No 1/2 and no norm_num over ℂ remain. ", "risk": "med"}
+{"id": "R1-P04", "kind": "mathlib_replace", "files": ["OAI/AlgebraicGeometry/AbhyankarSathaye/Quotient.lean", "OAI/AlgebraicGeometry/AbhyankarSathaye/Presentation.lean (proofs of dmap_F and fromOriginal only)"], "intent": "Quotient.lean: reimplement lift_pair and lift_triple as one-liners on Ideal.Quotient.liftₐ, using Ideal.span_le with Set.insert_subset_iff, e.g. `Ideal.Quotient.liftₐ _ f fun z hz => (Ideal.span_le.mpr (by simp [Set.insert_subset_iff, ha, hb]) hz : z ∈ RingHom.ker f)`. Alternatively, have both call one generic `liftOfSpan (s) (f) (hs : ∀ a ∈ s, f a = 0)`. Delete the rfl simp lemmas lift_pair_mk an", "acceptance_hypothesis": "The gate passes and code_lines drops by about 22. Clarity is 0 to +1: 'descend along span ≤ ker' is stated once through Mathlib's API instead of four hand-written span_le/rcases blocks (map hot spots 1-2).", "risk": "low"}
+{"id": "R1-P05", "kind": "mathlib_replace", "files": ["OAI/AlgebraicGeometry/AbhyankarSathaye/Stabilization.lean (fourInclusion, blocksToAmbient*, blocksToOutput, extendedPoint_original, extendedPoint_unused; NOT extendedFiberEquiv)"], "intent": "Stabilization.lean only. Set `fourInclusion hn := Fin.castLE hn`; this keeps `(fourInclusion hn i).val = i.val` true by rfl. Add one generic `blockEquiv {a b c : ℕ} (h : a + b = c) : Fin a ⊕ Fin b ≃ Fin c := (Equiv.sumComm _ _).trans (finSumFinEquiv.trans (finCongr (by omega)))`. Then set blocksToAmbient hn := blockEquiv (by omega) and blocksToOutput hn := blockEquiv (by omega), keeping their name", "acceptance_hypothesis": "The gate passes and code_lines drops by about 5. dead_decls drops by 1 (extendedPoint_unused). Clarity is 0 to +1: the index plumbing becomes Mathlib's castLE plus one named block equivalence instead of two copies.", "risk": "low"}
+<<<END>>>

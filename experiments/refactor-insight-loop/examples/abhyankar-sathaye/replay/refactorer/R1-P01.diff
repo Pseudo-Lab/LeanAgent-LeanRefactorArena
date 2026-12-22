@@ -1,0 +1,125 @@
+diff --git a/OAI/AlgebraicGeometry/AbhyankarSathaye/FiberFormulas.lean b/OAI/AlgebraicGeometry/AbhyankarSathaye/Appendix/FiberFormulas.lean
+similarity index 86%
+rename from OAI/AlgebraicGeometry/AbhyankarSathaye/FiberFormulas.lean
+rename to OAI/AlgebraicGeometry/AbhyankarSathaye/Appendix/FiberFormulas.lean
+index ca172ce..7fb964e 100644
+--- a/OAI/AlgebraicGeometry/AbhyankarSathaye/FiberFormulas.lean
++++ b/OAI/AlgebraicGeometry/AbhyankarSathaye/Appendix/FiberFormulas.lean
+@@ -5,6 +5,9 @@ namespace OAI
+ /-!
+ # Explicit coordinates on the zero fiber
+ 
++Not on the proof path of `exists_noncoordinate_polynomial`; this appendix records
++the paper's Appendix A explicit inverse formulas for `fiberEquiv`.
++
+ The inverse isomorphism sends `X`, `Y`, and `T` to `x + s³`, `y - s²`,
+ and `α * u + β * (v + u * w)`. The forward isomorphism is given by the
+ polynomials `freeH`, `freeU`, `freeV`, and `freeW`, with variables ordered `X, Y, T`.
+@@ -14,6 +17,21 @@ noncomputable section
+ namespace AbhyankarSathaye
+ open MvPolynomial Presentation
+ 
++@[simp] theorem flattenPlane_symm_X0 : flattenPlane.symm (X 0) = Polynomial.C (X 0) := by
++  change MvPolynomial.finSuccEquiv ℂ 2 (rename variableOrder.symm (X 0)) = _
++  rw [rename_X]
++  exact finSuccEquiv_X_succ (j := (0 : Fin 2))
++
++@[simp] theorem flattenPlane_symm_X1 : flattenPlane.symm (X 1) = Polynomial.C (X 1) := by
++  change MvPolynomial.finSuccEquiv ℂ 2 (rename variableOrder.symm (X 1)) = _
++  rw [rename_X]
++  exact finSuccEquiv_X_succ (j := (1 : Fin 2))
++
++@[simp] theorem flattenPlane_symm_X2 : flattenPlane.symm (X 2) = Polynomial.X := by
++  change MvPolynomial.finSuccEquiv ℂ 2 (rename variableOrder.symm (X 2)) = _
++  rw [rename_X]
++  exact finSuccEquiv_X_zero
++
+ def fiberParameter : R := parameter (Alpha x s) (Beta x y s) u v w
+ 
+ theorem fiberEquiv_symm_X0 : fiberEquiv.symm (X 0) = dmap shiftX := by
+diff --git a/OAI/AlgebraicGeometry/AbhyankarSathaye/LinearElimination.lean b/OAI/AlgebraicGeometry/AbhyankarSathaye/Appendix/LinearElimination.lean
+similarity index 93%
+rename from OAI/AlgebraicGeometry/AbhyankarSathaye/LinearElimination.lean
+rename to OAI/AlgebraicGeometry/AbhyankarSathaye/Appendix/LinearElimination.lean
+index ea68104..c78c848 100644
+--- a/OAI/AlgebraicGeometry/AbhyankarSathaye/LinearElimination.lean
++++ b/OAI/AlgebraicGeometry/AbhyankarSathaye/Appendix/LinearElimination.lean
+@@ -6,6 +6,9 @@ namespace OAI
+ /-!
+ # Elimination of compatible linear equations
+ 
++Not on the proof path of `exists_noncoordinate_polynomial`; this appendix records
++the paper's ideal identity `(hW - a, cW - b) = (W - W₀)` used by route D1.
++
+ A Bézout relation identifies the ideal of two compatible linear equations
+ with a single evaluation relation, over any commutative ring.
+ -/
+diff --git a/OAI/AlgebraicGeometry/AbhyankarSathaye/LinearPresentation.lean b/OAI/AlgebraicGeometry/AbhyankarSathaye/Appendix/LinearPresentation.lean
+similarity index 96%
+rename from OAI/AlgebraicGeometry/AbhyankarSathaye/LinearPresentation.lean
+rename to OAI/AlgebraicGeometry/AbhyankarSathaye/Appendix/LinearPresentation.lean
+index 6d39a11..57e2ea1 100644
+--- a/OAI/AlgebraicGeometry/AbhyankarSathaye/LinearPresentation.lean
++++ b/OAI/AlgebraicGeometry/AbhyankarSathaye/Appendix/LinearPresentation.lean
+@@ -1,11 +1,14 @@
+ import OAI.AlgebraicGeometry.AbhyankarSathaye.Lifting
+-import OAI.AlgebraicGeometry.AbhyankarSathaye.LinearElimination
++import OAI.AlgebraicGeometry.AbhyankarSathaye.Appendix.LinearElimination
+ 
+ namespace OAI
+ 
+ /-!
+ # The intermediate linear presentation
+ 
++Not on the proof path of `exists_noncoordinate_polynomial`; this appendix records
++an incomplete alternative route through a linear presentation `h * G - y * U = x`.
++
+ The relation `h * G - y * U = x` has parameter `α * U + β * G`.
+ The remaining compatible equations generate the principal ideal `(W - W₀)`.
+ -/
+diff --git a/OAI/AlgebraicGeometry/AbhyankarSathaye/Counterexample.lean b/OAI/AlgebraicGeometry/AbhyankarSathaye/Counterexample.lean
+index 10a76c4..ca7955f 100644
+--- a/OAI/AlgebraicGeometry/AbhyankarSathaye/Counterexample.lean
++++ b/OAI/AlgebraicGeometry/AbhyankarSathaye/Counterexample.lean
+@@ -1,5 +1,3 @@
+-import OAI.AlgebraicGeometry.AbhyankarSathaye.FiberFormulas
+-import OAI.AlgebraicGeometry.AbhyankarSathaye.LinearPresentation
+ import OAI.AlgebraicGeometry.AbhyankarSathaye.Stabilization
+ 
+ namespace OAI
+diff --git a/OAI/AlgebraicGeometry/AbhyankarSathaye/Fiber.lean b/OAI/AlgebraicGeometry/AbhyankarSathaye/Fiber.lean
+index ca60b14..b098785 100644
+--- a/OAI/AlgebraicGeometry/AbhyankarSathaye/Fiber.lean
++++ b/OAI/AlgebraicGeometry/AbhyankarSathaye/Fiber.lean
+@@ -23,31 +23,6 @@ def variableOrder : Fin 3 ≃ Fin 3 where
+ def flattenPlane : Polynomial (MvPolynomial (Fin 2) ℂ) ≃ₐ[ℂ] MvPolynomial (Fin 3) ℂ :=
+   (MvPolynomial.finSuccEquiv ℂ 2).symm.trans (renameEquiv ℂ variableOrder)
+ 
+-@[simp] theorem flattenPlane_symm_X0 : flattenPlane.symm (X 0) = Polynomial.C (X 0) := by
+-  change MvPolynomial.finSuccEquiv ℂ 2 (rename variableOrder.symm (X 0)) = _
+-  rw [rename_X]
+-  exact finSuccEquiv_X_succ (j := (0 : Fin 2))
+-
+-@[simp] theorem flattenPlane_symm_X1 : flattenPlane.symm (X 1) = Polynomial.C (X 1) := by
+-  change MvPolynomial.finSuccEquiv ℂ 2 (rename variableOrder.symm (X 1)) = _
+-  rw [rename_X]
+-  exact finSuccEquiv_X_succ (j := (1 : Fin 2))
+-
+-@[simp] theorem flattenPlane_symm_X2 : flattenPlane.symm (X 2) = Polynomial.X := by
+-  change MvPolynomial.finSuccEquiv ℂ 2 (rename variableOrder.symm (X 2)) = _
+-  rw [rename_X]
+-  exact finSuccEquiv_X_zero
+-
+-@[simp] theorem flattenPlane_C_X0 : flattenPlane (Polynomial.C (X 0)) = X 0 := by
+-  apply flattenPlane.symm.injective
+-  simp
+-@[simp] theorem flattenPlane_C_X1 : flattenPlane (Polynomial.C (X 1)) = X 1 := by
+-  apply flattenPlane.symm.injective
+-  simp
+-@[simp] theorem flattenPlane_X : flattenPlane Polynomial.X = X 2 := by
+-  apply flattenPlane.symm.injective
+-  simp
+-
+ def liftedEquiv : L ≃ₐ[ℂ] Polynomial B :=
+   (Lifting.equivalence hB xB yB sB (Alpha xB sB) (Beta xB yB sB)
+     (Plane.relation_cusp ℂ) (Plane.bezout ℂ)).restrictScalars ℂ

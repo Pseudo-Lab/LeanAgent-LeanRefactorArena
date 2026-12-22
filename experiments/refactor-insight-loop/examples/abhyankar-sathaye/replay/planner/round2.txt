@@ -1,0 +1,16 @@
+Hand-authored replay fixture for the Phase-3 planner (Insight-to-formalization).
+<<<FILE skeleton.md>>>
+# Phase 3 skeleton: fibres over units
+
+Claim (ESSENCE, [P]+[C: E1..E3]): for every commutative ring K and c ∈ K with 1+c a unit,
+K[h,u,v,w]/(F−c) ≅ K[X,Y,T].
+
+S1. Put λ = 1+c. F − c = h − λ − P(x,y,S).
+S2. λ-plane: B_λ := K[h,x,y,s]/(h−λ−P, x²+y³−sh) ≅ K[X,Y] with s = (X²+Y³)/λ.
+S3. λ-Bézout: α_λ h + β_λ y = λ² in B_λ (oracle I7, homogeneous of degree 10 by I10), so (h, y) is the unit ideal.
+S4. Lifting lemma (paper Lemma 2.1, already in Lean, ring-generic) gives B_λ[T].
+S5. Compose with the elimination of the (h−λ−P) relation.
+<<<END>>>
+<<<FILE proposals.jsonl>>>
+{"id": "R2-P01", "kind": "formalize", "files": ["OAI/AlgebraicGeometry/AbhyankarSathaye/FibreFamily.lean (new)"], "intent": "Formalize the fibre theorem over units: fibreEquiv (c) (hc : IsUnit (1 + c)) : K[h,u,v,w]/(F - c) ≃ₐ[K] K[X,Y,T], via a λ-parametrised plane lemma and Bézout certificate; reuse Lifting.equivalence unchanged.", "acceptance_hypothesis": "New file only; frozen theorem untouched; no new axioms.", "risk": "med"}
+<<<END>>>

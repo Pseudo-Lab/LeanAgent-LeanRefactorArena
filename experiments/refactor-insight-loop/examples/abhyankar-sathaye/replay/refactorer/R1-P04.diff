@@ -1,0 +1,76 @@
+diff --git a/OAI/AlgebraicGeometry/AbhyankarSathaye/Presentation.lean b/OAI/AlgebraicGeometry/AbhyankarSathaye/Presentation.lean
+index 2a2a8cd..e6c7e64 100644
+--- a/OAI/AlgebraicGeometry/AbhyankarSathaye/Presentation.lean
++++ b/OAI/AlgebraicGeometry/AbhyankarSathaye/Presentation.lean
+@@ -27,8 +27,7 @@ def dmap : R →ₐ[ℂ] D := Ideal.Quotient.mkₐ ℂ (Ideal.span {F})
+ def lcoef : B →ₐ[ℂ] L := IsScalarTower.toAlgHom ℂ B L
+ def lvar (i : Fin 3) : L := Lifting.qvar hB xB yB sB i
+ 
+-theorem dmap_F : dmap F = 0 :=
+-  Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (by simp))
++theorem dmap_F : dmap F = 0 := Ideal.Quotient.mk_singleton_self F
+ 
+ def auxValues : Fin 4 → D := ![dmap h, dmap x, dmap y, dmap s]
+ def auxEval : MvPolynomial (Fin 4) ℂ →ₐ[ℂ] D := aeval auxValues
+@@ -99,14 +98,8 @@ theorem originalEval_F : originalEval F = 0 := by
+   have he : hB-P xB yB sB-1 = 0 := by rw [hh]; ring
+   simpa [F, p] using congrArg lcoef he
+ 
+-def fromOriginal : D →ₐ[ℂ] L := by
+-  have hi : Ideal.span {F} ≤ RingHom.ker originalEval := by
+-    apply Ideal.span_le.mpr
+-    intro z hz
+-    simp only [Set.mem_singleton_iff] at hz
+-    subst z
+-    exact originalEval_F
+-  exact Ideal.Quotient.liftₐ _ originalEval (fun z hz => hi hz)
++def fromOriginal : D →ₐ[ℂ] L := Ideal.Quotient.liftₐ _ originalEval fun _ hz => by
++  obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp hz; simp [originalEval_F]
+ 
+ @[simp] theorem fromOriginal_dmap (f : R) : fromOriginal (dmap f) = originalEval f := rfl
+ 
+diff --git a/OAI/AlgebraicGeometry/AbhyankarSathaye/Quotient.lean b/OAI/AlgebraicGeometry/AbhyankarSathaye/Quotient.lean
+index c55cbef..5ee616a 100644
+--- a/OAI/AlgebraicGeometry/AbhyankarSathaye/Quotient.lean
++++ b/OAI/AlgebraicGeometry/AbhyankarSathaye/Quotient.lean
+@@ -36,34 +36,15 @@ variable {B A D : Type*} [CommRing B] [CommRing A] [CommRing D]
+ variable [Algebra B A] [Algebra B D]
+ 
+ def lift_pair (a b : A) (f : A →ₐ[B] D) (ha : f a = 0) (hb : f b = 0) :
+-    (A ⧸ Ideal.span {a,b}) →ₐ[B] D := by
+-  have hi : Ideal.span {a,b} ≤ RingHom.ker f := by
+-    apply Ideal.span_le.mpr
+-    intro z hz
+-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
+-    rcases hz with rfl | rfl
+-    · exact ha
+-    · exact hb
+-  exact Ideal.Quotient.liftₐ _ f (fun z hz => hi hz)
+-
+-@[simp] theorem lift_pair_mk (a b : A) (f : A →ₐ[B] D) (ha hb) (z : A) :
+-    lift_pair a b f ha hb (Ideal.Quotient.mk _ z) = f z := rfl
++    (A ⧸ Ideal.span {a,b}) →ₐ[B] D :=
++  Ideal.Quotient.liftₐ _ f fun _ hz =>
++    (Ideal.span_le (I := RingHom.ker f)).mpr (by simp [Set.insert_subset_iff, ha, hb]) hz
+ 
+ def lift_triple (a b c : A) (f : A →ₐ[B] D)
+     (ha : f a = 0) (hb : f b = 0) (hc : f c = 0) :
+-    (A ⧸ Ideal.span {a,b,c}) →ₐ[B] D := by
+-  have hi : Ideal.span {a,b,c} ≤ RingHom.ker f := by
+-    apply Ideal.span_le.mpr
+-    intro z hz
+-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
+-    rcases hz with rfl | rfl | rfl
+-    · exact ha
+-    · exact hb
+-    · exact hc
+-  exact Ideal.Quotient.liftₐ _ f (fun z hz => hi hz)
+-
+-@[simp] theorem lift_triple_mk (a b c : A) (f : A →ₐ[B] D) (ha hb hc) (z : A) :
+-    lift_triple a b c f ha hb hc (Ideal.Quotient.mk _ z) = f z := rfl
++    (A ⧸ Ideal.span {a,b,c}) →ₐ[B] D :=
++  Ideal.Quotient.liftₐ _ f fun _ hz =>
++    (Ideal.span_le (I := RingHom.ker f)).mpr (by simp [Set.insert_subset_iff, ha, hb, hc]) hz
+ 
+ theorem quotient_pair_left (a b : A) : Ideal.Quotient.mk (Ideal.span {a,b}) a = 0 :=
+   Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (by simp))

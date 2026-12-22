@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lrl blind review",
+  "type": "object",
+  "required": ["verdict", "checklist"],
+  "properties": {
+    "verdict": {"enum": ["PASS", "VETO"]},
+    "checklist": {
+      "type": "object",
+      "required": ["mechanism_hidden", "naming_consistent", "documentary_deleted"],
+      "properties": {
+        "mechanism_hidden": {"type": "boolean"},
+        "naming_consistent": {"type": "boolean"},
+        "documentary_deleted": {"type": "boolean"}
+      }
+    },
+    "skeleton_steps": {"type": "array", "items": {"type": "string"}},
+    "reason": {"type": "string"}
+  }
+}
