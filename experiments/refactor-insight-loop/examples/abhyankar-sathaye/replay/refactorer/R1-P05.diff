@@ -1,0 +1,51 @@
+diff --git a/OAI/AlgebraicGeometry/AbhyankarSathaye/Stabilization.lean b/OAI/AlgebraicGeometry/AbhyankarSathaye/Stabilization.lean
+index 2fc6a73..ee9a73c 100644
+--- a/OAI/AlgebraicGeometry/AbhyankarSathaye/Stabilization.lean
++++ b/OAI/AlgebraicGeometry/AbhyankarSathaye/Stabilization.lean
+@@ -17,19 +17,19 @@ noncomputable section
+ namespace AbhyankarSathaye
+ open MvPolynomial
+ 
+-def fourInclusion {n : ℕ} (hn : 4 ≤ n) (i : Fin 4) : Fin n :=
+-  ⟨i.val, lt_of_lt_of_le i.isLt hn⟩
++def fourInclusion {n : ℕ} (hn : 4 ≤ n) : Fin 4 → Fin n := Fin.castLE hn
+ 
+ def extendedF {n : ℕ} (hn : 4 ≤ n) : MvPolynomial (Fin n) ℂ :=
+   MvPolynomial.rename (fourInclusion hn) F
+ 
+-def blocksToAmbient {n : ℕ} (hn : 4 ≤ n) : Fin (n-4) ⊕ Fin 4 ≃ Fin n :=
++def blockEquiv {a b c : ℕ} (h : a + b = c) : Fin a ⊕ Fin b ≃ Fin c :=
+   (Equiv.sumComm _ _).trans (finSumFinEquiv.trans (finCongr (by omega)))
+ 
++def blocksToAmbient {n : ℕ} (hn : 4 ≤ n) : Fin (n-4) ⊕ Fin 4 ≃ Fin n := blockEquiv (by omega)
++
+ theorem blocksToAmbient_original {n : ℕ} (hn : 4 ≤ n) (i : Fin 4) :
+-    blocksToAmbient hn (Sum.inr i) = fourInclusion hn i := by
+-  apply Fin.ext
+-  rfl
++    blocksToAmbient hn (Sum.inr i) = fourInclusion hn i :=
++  Fin.ext rfl
+ 
+ theorem blocksToAmbient_symm_original {n : ℕ} (hn : 4 ≤ n) (i : Fin 4) :
+     (blocksToAmbient hn).symm (fourInclusion hn i) = Sum.inr i := by
+@@ -53,8 +53,7 @@ theorem splitAmbient_comp_original {n : ℕ} (hn : 4 ≤ n) :
+ theorem splitAmbient_F {n : ℕ} (hn : 4 ≤ n) : splitAmbient hn (extendedF hn) = C F :=
+   AlgHom.congr_fun (splitAmbient_comp_original hn) F
+ 
+-def blocksToOutput {n : ℕ} (hn : 4 ≤ n) : Fin (n-4) ⊕ Fin 3 ≃ Fin (n-1) :=
+-  (Equiv.sumComm _ _).trans (finSumFinEquiv.trans (finCongr (by omega)))
++def blocksToOutput {n : ℕ} (hn : 4 ≤ n) : Fin (n-4) ⊕ Fin 3 ≃ Fin (n-1) := blockEquiv (by omega)
+ 
+ def extendedFiberEquiv {n : ℕ} (hn : 4 ≤ n) :
+     (MvPolynomial (Fin n) ℂ ⧸ Ideal.span {extendedF hn}) ≃ₐ[ℂ]
+@@ -76,10 +75,6 @@ theorem extendedPoint_original {n : ℕ} (hn : 4 ≤ n) (i : Fin 4) :
+     extendedPoint hn (fourInclusion hn i) = criticalPoint i := by
+   simp [extendedPoint, fourInclusion, i.isLt]
+ 
+-theorem extendedPoint_unused {n : ℕ} (hn : 4 ≤ n) (i : Fin n) (hi : 4 ≤ i.val) :
+-    extendedPoint hn i = 0 := by
+-  simp [extendedPoint, Nat.not_lt.mpr hi]
+-
+ theorem extended_eval {n : ℕ} (hn : 4 ≤ n) (f : R) :
+     eval (extendedPoint hn) (rename (fourInclusion hn) f) = eval criticalPoint f := by
+   rw [eval_rename]

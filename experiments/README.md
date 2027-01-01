@@ -24,6 +24,9 @@ PR C는 효과 평가를 담당합니다. [PR B 실행 안내](verification-repa
 [PR C 무과금 평가](verification-repair-policy/evaluation/README.md)는 고정 실패 후보의 재현·자동 수리와 미측정 범위를 보고합니다.
 #37의 공개 구현에 대한 실제 통합은 별도 확인이 필요합니다.
 
+## Refactor & Insight Loop
+`refactor-insight-loop/`는 파일·모듈 단위 구조 리팩터링과 `ESSENCE.md` 본질 추출을 위한 다중 에이전트 루프(v2.1)다. 판정은 결정론적 gate·oracle·link checker만 한다. 사례로 OpenAI Abhyankar–Sathaye 증명을 다뤘다. 자체 CI는 `.github/workflows/refactor-insight-loop-ci.yml`이다.
+
 ## 팀원 웜업 결과 재검증
 
 팀원 후보의 출처와 재검증 절차는 `../submissions/warmup/README.md`에서 관리합니다.

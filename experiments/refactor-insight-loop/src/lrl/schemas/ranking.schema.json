@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lrl pairwise judgement (as returned by the ranker, before ids are filled in)",
+  "type": "object",
+  "required": ["winner"],
+  "properties": {"winner": {"enum": ["A", "B", "tie"]}, "reason": {"type": "string"}}
+}

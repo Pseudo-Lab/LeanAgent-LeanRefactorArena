@@ -1,0 +1,214 @@
+{
+ "root": "<project>",
+ "checks": {
+  "build": {
+   "ok": true,
+   "secs": 57.7,
+   "errors": []
+  },
+  "sorry_free": {
+   "ok": true
+  },
+  "contracts": [
+   {
+    "theorem": "OAI.AbhyankarSathaye.exists_noncoordinate_polynomial",
+    "challenge_file": "ComparatorChallenges/AbhyankarSathaye.lean",
+    "sha256_ok": true,
+    "statement_ok": true,
+    "axioms": [
+     "Classical.choice",
+     "Quot.sound",
+     "propext"
+    ],
+    "axioms_ok": true
+   }
+  ],
+  "bypass_scan": {
+   "ok": true,
+   "findings": []
+  },
+  "replay": {
+   "ok": true,
+   "tool": "leanchecker",
+   "modules": 16,
+   "secs": 31.0,
+   "log": ""
+  }
+ },
+ "metrics": {
+  "total": {
+   "code_lines": 1245,
+   "theorems": 159,
+   "defs": 157,
+   "simp_unbounded": 74,
+   "ring": 18,
+   "linear_combination": 26,
+   "doc_comments": 12,
+   "longest_decl_lines": 29,
+   "files": 16
+  },
+  "files": {
+   "OAI/AlgebraicGeometry/AbhyankarSathaye/Appendix/FiberFormulas.lean": {
+    "code_lines": 99,
+    "theorems": 14,
+    "defs": 11,
+    "longest_decl_lines": 16,
+    "simp_unbounded": 12,
+    "ring": 3,
+    "linear_combination": 0,
+    "doc_comments": 0
+   },
+   "OAI/AlgebraicGeometry/AbhyankarSathaye/Appendix/LinearElimination.lean": {
+    "code_lines": 50,
+    "theorems": 1,
+    "defs": 1,
+    "longest_decl_lines": 29,
+    "simp_unbounded": 0,
+    "ring": 1,
+    "linear_combination": 0,
+    "doc_comments": 0
+   },
+   "OAI/AlgebraicGeometry/AbhyankarSathaye/Appendix/LinearPresentation.lean": {
+    "code_lines": 104,
+    "theorems": 7,
+    "defs": 15,
+    "longest_decl_lines": 19,
+    "simp_unbounded": 0,
+    "ring": 0,
+    "linear_combination": 0,
+    "doc_comments": 0
+   },
+   "OAI/AlgebraicGeometry/AbhyankarSathaye/Counterexample.lean": {
+    "code_lines": 25,
+    "theorems": 2,
+    "defs": 0,
+    "longest_decl_lines": 15,
+    "simp_unbounded": 0,
+    "ring": 0,
+    "linear_combination": 0,
+    "doc_comments": 2
+   },
+   "OAI/AlgebraicGeometry/AbhyankarSathaye/CriticalPoint.lean": {
+    "code_lines": 39,
+    "theorems": 9,
+    "defs": 1,
+    "longest_decl_lines": 11,
+    "simp_unbounded": 1,
+    "ring": 0,
+    "linear_combination": 0,
+    "doc_comments": 0
+   },
+   "OAI/AlgebraicGeometry/AbhyankarSathaye/Fiber.lean": {
+    "code_lines": 24,
+    "theorems": 0,
+    "defs": 5,
+    "longest_decl_lines": 10,
+    "simp_unbounded": 0,
+    "ring": 0,
+    "linear_combination": 0,
+    "doc_comments": 0
+   },
+   "OAI/AlgebraicGeometry/AbhyankarSathaye/FibreFamily.lean": {
+    "code_lines": 256,
+    "theorems": 41,
+    "defs": 44,
+    "longest_decl_lines": 21,
+    "simp_unbounded": 21,
+    "ring": 5,
+    "linear_combination": 7,
+    "doc_comments": 10
+   },
+   "OAI/AlgebraicGeometry/AbhyankarSathaye/Identities.lean": {
+    "code_lines": 50,
+    "theorems": 6,
+    "defs": 16,
+    "longest_decl_lines": 11,
+    "simp_unbounded": 0,
+    "ring": 4,
+    "linear_combination": 0,
+    "doc_comments": 0
+   },
+   "OAI/AlgebraicGeometry/AbhyankarSathaye/Lifting.lean": {
+    "code_lines": 118,
+    "theorems": 5,
+    "defs": 15,
+    "longest_decl_lines": 22,
+    "simp_unbounded": 0,
+    "ring": 0,
+    "linear_combination": 0,
+    "doc_comments": 0
+   },
+   "OAI/AlgebraicGeometry/AbhyankarSathaye/LiftingIdentities.lean": {
+    "code_lines": 57,
+    "theorems": 12,
+    "defs": 0,
+    "longest_decl_lines": 13,
+    "simp_unbounded": 0,
+    "ring": 2,
+    "linear_combination": 14,
+    "doc_comments": 0
+   },
+   "OAI/AlgebraicGeometry/AbhyankarSathaye/NonCoordinate.lean": {
+    "code_lines": 41,
+    "theorems": 3,
+    "defs": 0,
+    "longest_decl_lines": 19,
+    "simp_unbounded": 5,
+    "ring": 0,
+    "linear_combination": 0,
+    "doc_comments": 0
+   },
+   "OAI/AlgebraicGeometry/AbhyankarSathaye/Plane.lean": {
+    "code_lines": 77,
+    "theorems": 12,
+    "defs": 14,
+    "longest_decl_lines": 9,
+    "simp_unbounded": 6,
+    "ring": 1,
+    "linear_combination": 4,
+    "doc_comments": 0
+   },
+   "OAI/AlgebraicGeometry/AbhyankarSathaye/Presentation.lean": {
+    "code_lines": 105,
+    "theorems": 21,
+    "defs": 20,
+    "longest_decl_lines": 13,
+    "simp_unbounded": 15,
+    "ring": 2,
+    "linear_combination": 0,
+    "doc_comments": 0
+   },
+   "OAI/AlgebraicGeometry/AbhyankarSathaye/Quotient.lean": {
+    "code_lines": 46,
+    "theorems": 9,
+    "defs": 2,
+    "longest_decl_lines": 11,
+    "simp_unbounded": 6,
+    "ring": 0,
+    "linear_combination": 0,
+    "doc_comments": 0
+   },
+   "OAI/AlgebraicGeometry/AbhyankarSathaye/Reconstruction.lean": {
+    "code_lines": 74,
+    "theorems": 8,
+    "defs": 5,
+    "longest_decl_lines": 27,
+    "simp_unbounded": 6,
+    "ring": 0,
+    "linear_combination": 1,
+    "doc_comments": 0
+   },
+   "OAI/AlgebraicGeometry/AbhyankarSathaye/Stabilization.lean": {
+    "code_lines": 80,
+    "theorems": 9,
+    "defs": 8,
+    "longest_decl_lines": 13,
+    "simp_unbounded": 2,
+    "ring": 0,
+    "linear_combination": 0,
+    "doc_comments": 0
+   }
+  }
+ },
+ "accept": true
+}

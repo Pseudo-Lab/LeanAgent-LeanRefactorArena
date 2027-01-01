@@ -1,0 +1,180 @@
+diff --git a/OAI/AlgebraicGeometry/AbhyankarSathaye/Counterexample.lean b/OAI/AlgebraicGeometry/AbhyankarSathaye/Counterexample.lean
+index 10a76c4..80d086b 100644
+--- a/OAI/AlgebraicGeometry/AbhyankarSathaye/Counterexample.lean
++++ b/OAI/AlgebraicGeometry/AbhyankarSathaye/Counterexample.lean
+@@ -19,8 +19,9 @@ namespace AbhyankarSathaye
+ polynomial is not a coordinate, in every ambient dimension at least four. -/
+ theorem counterexample :
+     Nonempty ((R ⧸ Ideal.span {F}) ≃ₐ[ℂ] MvPolynomial (Fin 3) ℂ) ∧
+-    (∀ index : Fin 4, MvPolynomial.eval criticalPoint (MvPolynomial.pderiv index F) = 0) ∧
+-    MvPolynomial.eval criticalPoint F = -1 ∧
++    (∀ index : Fin 4,
++      MvPolynomial.eval (criticalPoint (K := ℂ)) (MvPolynomial.pderiv index F) = 0) ∧
++    MvPolynomial.eval (criticalPoint (K := ℂ)) F = -1 ∧
+     (¬ ∃ (equiv : R ≃ₐ[ℂ] R) (index : Fin 4), equiv (MvPolynomial.X index) = F) ∧
+     ∀ (dimension : ℕ) (bound : 4 ≤ dimension),
+       Nonempty ((MvPolynomial (Fin dimension) ℂ ⧸ Ideal.span {extendedF bound}) ≃ₐ[ℂ]
+diff --git a/OAI/AlgebraicGeometry/AbhyankarSathaye/CriticalPoint.lean b/OAI/AlgebraicGeometry/AbhyankarSathaye/CriticalPoint.lean
+index 1339cb3..48ce422 100644
+--- a/OAI/AlgebraicGeometry/AbhyankarSathaye/CriticalPoint.lean
++++ b/OAI/AlgebraicGeometry/AbhyankarSathaye/CriticalPoint.lean
+@@ -7,42 +7,41 @@ namespace OAI
+ /-!
+ # An explicit critical point away from the zero fiber
+ 
+-At `(h,u,v,w) = (2,0,-1/2,1/2)`, the value of `F` is `-1` and every
+-partial derivative vanishes. Differentiating the ambient polynomial identity
+-proves the latter without expanding `F`.
++At the integral point `(h,u,v,w) = (2,-1,0,1)`, the value of `F` is `-1` and
++every partial derivative vanishes. Since the point is integral, this holds over
++every commutative ring (the point `(2,0,-1/2,1/2)` would need `1/2`).
++Differentiating the ambient polynomial identity proves the latter without
++expanding `F`.
+ -/
+ 
+ noncomputable section
+ namespace AbhyankarSathaye
+ open MvPolynomial
+ 
+-def criticalPoint (i : Fin 4) : ℂ :=
+-  if i = 0 then 2 else if i = 1 then 0 else if i = 2 then -1/2 else 1/2
++variable {K : Type*} [CommRing K]
+ 
+-@[simp] theorem criticalPoint_h : criticalPoint 0 = 2 := rfl
+-@[simp] theorem criticalPoint_u : criticalPoint 1 = 0 := rfl
+-@[simp] theorem criticalPoint_v : criticalPoint 2 = -1/2 := rfl
+-@[simp] theorem criticalPoint_w : criticalPoint 3 = 1/2 := rfl
++def criticalPoint : Fin 4 → K := ![2, -1, 0, 1]
+ 
+-theorem eval_x : eval criticalPoint x = -1 := by
+-  norm_num [x, u, h, v]
++theorem eval_x : eval criticalPoint (x : MvPolynomial (Fin 4) K) = -1 := by
++  norm_num [x, u, h, v, criticalPoint]
+ 
+-theorem eval_y : eval criticalPoint y = 1 := by
+-  norm_num [y, u, h, w]
++theorem eval_y : eval criticalPoint (y : MvPolynomial (Fin 4) K) = 1 := by
++  norm_num [y, u, h, w, criticalPoint]
+ 
+-theorem eval_s : eval criticalPoint s = 1 := by
+-  norm_num [s, S, u, h, v, w]
++theorem eval_s : eval criticalPoint (s : MvPolynomial (Fin 4) K) = 1 := by
++  norm_num [s, S, u, h, v, w, criticalPoint]
+ 
+-theorem eval_p : eval criticalPoint p = 2 := by
++theorem eval_p : eval criticalPoint (p : MvPolynomial (Fin 4) K) = 2 := by
+   norm_num [p, P, eval_x, eval_y, eval_s]
+ 
+-theorem eval_F : eval criticalPoint F = -1 := by
+-  norm_num [F, h, eval_p]
++theorem eval_F : eval criticalPoint (F : MvPolynomial (Fin 4) K) = -1 := by
++  simp [F, h, eval_p]
++  norm_num [criticalPoint]
+ 
+-theorem eval_shiftX : eval criticalPoint shiftX = 0 := by
++theorem eval_shiftX : eval criticalPoint (shiftX : MvPolynomial (Fin 4) K) = 0 := by
+   norm_num [shiftX, eval_x, eval_s]
+ 
+-theorem eval_shiftY : eval criticalPoint shiftY = 0 := by
++theorem eval_shiftY : eval criticalPoint (shiftY : MvPolynomial (Fin 4) K) = 0 := by
+   norm_num [shiftY, eval_y, eval_s]
+ 
+ theorem critical_of_ambient_identity {σ B : Type*} [CommRing B]
+@@ -54,7 +53,8 @@ theorem critical_of_ambient_identity {σ B : Type*} [CommRing B]
+   have hd := congrArg (fun z => eval point (pderiv i z)) hid
+   simpa [pderiv_pow, pderiv_mul, hA, hD, hE, hf] using hd.symm
+ 
+-theorem critical_derivatives (i : Fin 4) : eval criticalPoint (pderiv i F) = 0 :=
++theorem critical_derivatives (i : Fin 4) :
++    eval criticalPoint (pderiv i (F : MvPolynomial (Fin 4) K)) = 0 :=
+   critical_of_ambient_identity shiftX shiftY s F criticalPoint ambient
+     eval_shiftX eval_shiftY eval_s eval_F i
+ 
+diff --git a/OAI/AlgebraicGeometry/AbhyankarSathaye/FiberFormulas.lean b/OAI/AlgebraicGeometry/AbhyankarSathaye/FiberFormulas.lean
+index ca172ce..edcce8e 100644
+--- a/OAI/AlgebraicGeometry/AbhyankarSathaye/FiberFormulas.lean
++++ b/OAI/AlgebraicGeometry/AbhyankarSathaye/FiberFormulas.lean
+@@ -82,8 +82,8 @@ def freeV : MvPolynomial (Fin 3) ℂ := inverseV freeU freeG freeW
+ 
+ theorem inverse_formulas_in_quotient : fiberEquiv.symm freeU = dmap u ∧
+     fiberEquiv.symm freeV = dmap v ∧ fiberEquiv.symm freeW = dmap w := by
+-  have hc : x^2+y^3-s*h = 0 := by rw [cusp]; ring
+-  have hh : h-1-P x y s = F := by unfold F p; ring
++  have hc : (x : R)^2+y^3-s*h = 0 := by rw [cusp]; ring
++  have hh : h-1-P x y s = (F : R) := by unfold F p; ring
+   have hb : dmap (Alpha x s)*dmap h+dmap (Beta x y s)*dmap y = 1 := by
+     have he := congrArg dmap (bezout_certificate h x y s)
+     rw [hc, hh] at he
+diff --git a/OAI/AlgebraicGeometry/AbhyankarSathaye/Identities.lean b/OAI/AlgebraicGeometry/AbhyankarSathaye/Identities.lean
+index 16673c7..bee9e79 100644
+--- a/OAI/AlgebraicGeometry/AbhyankarSathaye/Identities.lean
++++ b/OAI/AlgebraicGeometry/AbhyankarSathaye/Identities.lean
+@@ -9,8 +9,9 @@ namespace OAI
+ 
+ The polynomials `S` and `P` give the identity
+ `(x + s³)² + (y - s²)³ = s * (1 + F)`. The Bézout certificate is valid over
+-every commutative ring. In the ambient complex polynomial ring, the variables
+-are ordered as `h, u, v, w`.
++every commutative ring. The polynomials `h, u, v, w, x, y, s, p, F` live in
++`MvPolynomial (Fin 4) K` over any commutative ring `K`, with variables ordered
++as `h, u, v, w`; `R` is the complex instance.
+ -/
+ 
+ noncomputable section
+@@ -46,24 +47,26 @@ theorem bezout_certificate {B : Type*} [CommRing B] (h x y s : B) :
+ 
+ abbrev R := MvPolynomial (Fin 4) ℂ
+ 
+-def h : R := MvPolynomial.X 0
+-def u : R := MvPolynomial.X 1
+-def v : R := MvPolynomial.X 2
+-def w : R := MvPolynomial.X 3
+-def x : R := u^3 + h*v
+-def y : R := -u^2 + h*w
+-def s : R := S h u v w
+-def p : R := P x y s
+-def F : R := h - p - 1
+-def shiftX : R := x + s^3
+-def shiftY : R := y - s^2
+-
+-theorem cusp : x^2 + y^3 = h*s := cusp_universal h u v w
+-
+-theorem shift : shiftX^2 + shiftY^3 = x^2 + y^3 - s*p :=
++variable {K : Type*} [CommRing K]
++
++def h : MvPolynomial (Fin 4) K := MvPolynomial.X 0
++def u : MvPolynomial (Fin 4) K := MvPolynomial.X 1
++def v : MvPolynomial (Fin 4) K := MvPolynomial.X 2
++def w : MvPolynomial (Fin 4) K := MvPolynomial.X 3
++def x : MvPolynomial (Fin 4) K := u^3 + h*v
++def y : MvPolynomial (Fin 4) K := -u^2 + h*w
++def s : MvPolynomial (Fin 4) K := S h u v w
++def p : MvPolynomial (Fin 4) K := P x y s
++def F : MvPolynomial (Fin 4) K := h - p - 1
++def shiftX : MvPolynomial (Fin 4) K := x + s^3
++def shiftY : MvPolynomial (Fin 4) K := y - s^2
++
++theorem cusp : (x : MvPolynomial (Fin 4) K)^2 + y^3 = h*s := cusp_universal h u v w
++
++theorem shift : (shiftX : MvPolynomial (Fin 4) K)^2 + shiftY^3 = x^2 + y^3 - s*p :=
+   shift_universal x y s
+ 
+-theorem ambient : shiftX^2 + shiftY^3 = s*(1 + F) := by
++theorem ambient : (shiftX : MvPolynomial (Fin 4) K)^2 + shiftY^3 = s*(1 + F) := by
+   rw [shift, cusp]
+   unfold F
+   ring
+diff --git a/OAI/AlgebraicGeometry/AbhyankarSathaye/NonCoordinate.lean b/OAI/AlgebraicGeometry/AbhyankarSathaye/NonCoordinate.lean
+index ab26500..9d34186 100644
+--- a/OAI/AlgebraicGeometry/AbhyankarSathaye/NonCoordinate.lean
++++ b/OAI/AlgebraicGeometry/AbhyankarSathaye/NonCoordinate.lean
+@@ -45,7 +45,8 @@ theorem no_coordinate_of_critical {σ B : Type*} [Fintype σ] [CommRing B]
+   have hz := congrArg (fun q => eval point (e q)) hchain
+   simp [map_sum, hc] at hz
+ 
+-theorem F_not_coordinate : ¬ ∃ (e : R ≃ₐ[ℂ] R) (i : Fin 4), e (X i) = F :=
++theorem F_not_coordinate {K : Type*} [CommRing K] [Nontrivial K] :
++    ¬ ∃ (e : MvPolynomial (Fin 4) K ≃ₐ[K] MvPolynomial (Fin 4) K) (i : Fin 4), e (X i) = F :=
+   no_coordinate_of_critical F criticalPoint critical_derivatives
+ 
+ end AbhyankarSathaye

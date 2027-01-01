@@ -1,0 +1,98 @@
+# Each mutation perturbs one formula of verify_fibres.py; some check must then FAIL.
+# Coverage goal: every check id is failed by at least one detected mutation.
+
+[[mutation]]
+name = "perturb S (coefficient of u^4 w)"
+pattern = 'return 2\*u\*\*3\*v \+ 3\*u\*\*4\*w'
+replacement = 'return 2*u**3*v + 2*u**4*w'
+expect_fail = ["I1", "I3"]
+
+[[mutation]]
+name = "perturb P (coefficient of s^3 y)"
+pattern = 'return -2\*s\*\*2\*x \+ 3\*s\*y\*\*2 - 3\*s\*\*3\*y'
+replacement = 'return -2*s**2*x + 3*s*y**2 - 2*s**3*y'
+expect_fail = ["I2"]
+
+[[mutation]]
+name = "make one coefficient of S non-integral"
+pattern = 'return 2\*u\*\*3\*v \+ 3\*u\*\*4\*w \+ h\*\(v\*\*2'
+replacement = 'return 2*u**3*v + 3*u**4*w + sp.Rational(1, 2)*h*(v**2'
+expect_fail = ["I0"]
+
+[[mutation]]
+name = "wrong critical point"
+pattern = 'pt = \{h: 2, u: -1, v: 0, w: 1\}'
+replacement = 'pt = {h: 2, u: -1, v: 0, w: 2}'
+expect_fail = ["I4"]
+
+[[mutation]]
+name = "wrong Jacobian point"
+pattern = "J = sp.Matrix\\(\\[\\[sp.diff\\(f, z\\) for z in \\(h, u, v, w\\)\\] for f in \\(SX, SY\\)\\]\\).subs\\(pt\\)"
+replacement = "J = sp.Matrix([[sp.diff(f, z) for z in (h, u, v, w)] for f in (SX, SX)]).subs(pt)"
+expect_fail = ["I4'"]
+
+[[mutation]]
+name = "wrong weights"
+pattern = 'sub = \{h: mu\*\*5\*h, u: mu\*u, v: v/mu\*\*2, w: w/mu\*\*3\}'
+replacement = 'sub = {h: mu**5*h, u: mu*u, v: v/mu**3, w: w/mu**3}'
+expect_fail = ["I5"]
+
+[[mutation]]
+name = "wrong Euler weight"
+pattern = 'euler = 5\*h\*grad\[0\] \+ u\*grad\[1\] - 2\*v\*grad\[2\] - 3\*w\*grad\[3\]'
+replacement = 'euler = 5*h*grad[0] + u*grad[1] - 3*v*grad[2] - 3*w*grad[3]'
+expect_fail = ["I6"]
+
+[[mutation]]
+name = "wrong orbit"
+pattern = 'fam = \{h: 2\*t\*\*5, u: -t, v: 0, w: t\*\*-3\}'
+replacement = 'fam = {h: 2*t**5, u: -t, v: 0, w: t**-2}'
+expect_fail = ["I6'"]
+
+[[mutation]]
+name = "wrong derivation D"
+pattern = 'D = lambda f: h\*sp.diff\(f, u\) - 3\*u\*\*2\*sp.diff\(f, v\)'
+replacement = 'D = lambda f: h*sp.diff(f, u) - 2*u**2*sp.diff(f, v)'
+expect_fail = ["I9"]
+
+[[mutation]]
+name = "wrong weights for D"
+pattern = 'wts = \{h: 5, u: 1, v: -2, w: -3\}'
+replacement = 'wts = {h: 5, u: 1, v: -2, w: -2}'
+expect_fail = ["I9'"]
+
+[[mutation]]
+name = "break the Bezout certificate (alpha)"
+pattern = 'return lam \+ 2\*s\*\*2\*x \+ 4\*s\*\*5 '
+replacement = 'return lam + 2*s**2*x + 3*s**5 '
+expect_fail = ["I7", "I7'", "E1", "E2", "E3"]
+
+[[mutation]]
+name = "non-homogeneous beta (degree 10 claim)"
+pattern = '- 4\*s\*\*4\*y\*\*2  # beta_lambda'
+replacement = '- 4*s**3*y**2  # beta_lambda'
+expect_fail = ["I10"]
+
+[[mutation]]
+name = "forget lambda in the plane inverse"
+pattern = 'sP = \(X\*\*2 \+ Y\*\*3\)/lam'
+replacement = 'sP = (X**2 + Y**3)'
+expect_fail = ["I8"]
+
+[[mutation]]
+name = "break the W-solve in the lifting"
+pattern = 'W = \(a\*\(1 \+ b\*y_\)\*\(y_ \+ U\*\*2\)'
+replacement = 'W = (a*(1 + b*y_)*(y_ + U**2 + 1)'
+expect_fail = ["E2", "E4p3"]
+
+[[mutation]]
+name = "forget lambda in h (only lambda = 1 fibres survive)"
+pattern = 'h_ = \(l \+ P_\(x_, y_, s_\)\) % M'
+replacement = 'h_ = (1 + P_(x_, y_, s_)) % M'
+expect_fail = ["E2", "E4p3"]
+
+[[mutation]]
+name = "break phi(T)"
+pattern = 'return \(\(x_ \+ s_\*\*3\) % M, \(y_ - s_\*\*2\) % M, \(a\*uv \+ b\*\(vv \+ uv\*wv\)\) % M\)'
+replacement = 'return ((x_ + s_**3) % M, (y_ - s_**2) % M, (a*uv + b*(vv + 2*uv*wv)) % M)'
+expect_fail = ["E3", "E4p2"]
