@@ -13,8 +13,8 @@ theorem of_consensus [Fintype P] (f : ℕ) (hf : f < card P)
     apply (Algorithm.drop_procFair_iff hz p xl.length).mp
     simpa [xs, ht, drop_append_of_ge_length] using fair p hp
   have hb : numProcFaulty zz xs ≤ f := by
-    have := numProcFaulty_le_not_procFair keep
-    omega
+    apply (numProcFaulty_le_not_procFair keep).trans
+    exact Nat.sub_le_iff_le_add'.2 (Nat.le_add_of_sub_le hps)
   have adm : a.AdmissibleRun inp f zz xs := by
     refine ⟨h0, hz, ?_, hb⟩
     intro p
@@ -34,8 +34,8 @@ theorem of_consensus [Fintype P] (f : ℕ) (hf : f < card P)
   obtain ⟨n, b, h⟩ := Or.resolve_left (hc.2 inp zz xs adm p) hp
   refine ⟨ss n, b, ⟨seg.flatten.extract 0 n, ?_, ?_⟩, ?_⟩
   · simpa [hs] using he.extract_mTr (Nat.zero_le n)
-  · simp [extract_eq_take, List.forall_iff_forall_mem, List.forall_mem_iff_getElem]
-    grind
+  · simp only [extract_eq_take, List.forall_iff_forall_mem, List.forall_mem_iff_getElem, take_get]
+    grind only
   · apply Algorithm.decided_stable (a := a) (show (zz n).Decided b from ⟨p, h⟩)
     use xs.extract n (n + xl.length)
     rw [← ht]
