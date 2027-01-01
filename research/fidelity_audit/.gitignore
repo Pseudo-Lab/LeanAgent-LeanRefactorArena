@@ -1,0 +1,31 @@
+# 데이터는 재배포 라이선스 확인 전이라 올리지 않는다
+data/
+data_bc/
+scores/
+beyond-compilation/
+
+# 역번역 문장과 점수도 데이터에서 나온 것이라 같이 뺀다
+back/
+bt/
+sel/
+pmi/
+hidden/
+
+# 테스트용, 로그
+syn/
+syn4/
+run.log
+
+__pycache__/
+*.pyc
+
+scores_cc/
+scores_frx/
+back_cc/
+back_frx/
+pmi_cc/
+pmi_frx/
+pmi_fam/
+results/
+ext/
+*.log
